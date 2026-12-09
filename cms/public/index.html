@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>First Principles CS — Local CMS</title>
+    <link rel="stylesheet" href="/katex/katex.min.css" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script defer src="/katex/katex.min.js"></script>
+  </head>
+  <body>
+    <!-- Setup / Login Screen -->
+    <div id="auth-screen" class="auth-screen hidden">
+      <div class="auth-card">
+        <div class="auth-badge">127.0.0.1 • Local Knowledge Base CMS</div>
+        <h1 id="auth-title">Sign in</h1>
+        <p id="auth-subtitle" class="auth-sub">
+          Log in to write and preview partitioned lessons saved to <code>content/</code>.
+        </p>
+        <form id="auth-form">
+          <div class="field">
+            <label for="auth-username">Username</label>
+            <input
+              id="auth-username"
+              class="input"
+              type="text"
+              autocomplete="username"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="auth-password">Password</label>
+            <input
+              id="auth-password"
+              class="input"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+          <p id="auth-error" class="error-msg hidden"></p>
+          <button id="auth-submit" class="btn btn-primary btn-full" type="submit">
+            Sign in
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Studio Workspace -->
+    <div id="studio" class="studio hidden">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="brand">
+            <span>FPCS Studio</span>
+            <span id="save-status" class="status-pill saved">Ready</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button id="theme-toggle" class="btn btn-sm" type="button" title="Toggle theme">
+            Theme
+          </button>
+          <button id="delete-btn" class="btn btn-sm btn-danger" type="button">
+            Delete
+          </button>
+          <button id="publish-btn" class="btn btn-sm" type="button">
+            Git Publish
+          </button>
+          <button id="save-btn" class="btn btn-sm btn-primary" type="button">
+            Save Lesson
+          </button>
+          <button id="logout-btn" class="btn btn-sm" type="button">
+            Logout
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside class="sidebar">
+          <div class="sidebar-head">
+            <div class="inline-row">
+              <select id="track-filter" class="select" aria-label="Filter by partition"></select>
+              <button id="new-track-btn" class="btn btn-sm" type="button" title="Create new partition">
+                + Track
+              </button>
+            </div>
+            <div class="inline-row">
+              <button id="new-post-btn" class="btn btn-primary btn-sm" style="flex: 1" type="button">
+                + New Lesson
+              </button>
+            </div>
+            <input
+              id="search-input"
+              class="input"
+              type="search"
+              placeholder="Search lessons or modules..."
+            />
+          </div>
+          <div id="post-list" class="sidebar-list"></div>
+        </aside>
+
+        <main class="main-area">
+          <section class="meta-panel">
+            <div class="meta-field col-4">
+              <label for="post-title">Title</label>
+              <input id="post-title" class="input" type="text" placeholder="Virtual Memory & Paging" />
+            </div>
+            <div class="meta-field col-3">
+              <label for="post-slug">Slug (URL)</label>
+              <input id="post-slug" class="input" type="text" placeholder="virtual-memory" />
+            </div>
+            <div class="meta-field col-2">
+              <label for="post-track">Partition (Track)</label>
+              <select id="post-track" class="select"></select>
+            </div>
+            <div class="meta-field col-2">
+              <label for="post-module">Module</label>
+              <input id="post-module" class="input" type="text" placeholder="Memory Virtualization" />
+            </div>
+            <div class="meta-field col-1">
+              <label for="post-order">Order</label>
+              <input id="post-order" class="input" type="number" min="1" value="1" />
+            </div>
+
+            <div class="meta-field col-4">
+              <label for="post-summary">Summary</label>
+              <input id="post-summary" class="input" type="text" placeholder="Concise summary for syllabus & SEO..." />
+            </div>
+            <div class="meta-field col-3">
+              <label for="post-image">Thumbnail URL (optional)</label>
+              <div class="inline-row">
+                <input id="post-image" class="input" type="text" placeholder="/media/os/..." />
+                <button id="upload-thumb-btn" class="btn btn-sm" type="button">Upload</button>
+                <input id="thumb-file-input" type="file" accept="image/*" class="hidden" />
+              </div>
+            </div>
+            <div class="meta-field col-2">
+              <label for="post-level">Level</label>
+              <select id="post-level" class="select">
+                <option value="Foundational">Foundational</option>
+                <option value="Core" selected>Core</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Advanced">Advanced</option>
+              </select>
+            </div>
+            <div class="meta-field col-1">
+              <label for="post-date">Published</label>
+              <input id="post-date" class="input" type="date" />
+            </div>
+            <div class="meta-field col-1">
+              <label for="post-ext">Format</label>
+              <select id="post-ext" class="select">
+                <option value="md">.md</option>
+                <option value="mdx">.mdx</option>
+              </select>
+            </div>
+            <div class="meta-field col-1">
+              <label>Status</label>
+              <label class="checkbox-row">
+                <input id="post-draft" type="checkbox" />
+                <span>Draft</span>
+              </label>
+            </div>
+          </section>
+
+          <section class="split-pane">
+            <div class="editor-pane">
+              <div class="pane-bar">
+                <div class="toolbar">
+                  <button class="tool-btn" type="button" data-md="h2">H2</button>
+                  <button class="tool-btn" type="button" data-md="bold">B</button>
+                  <button class="tool-btn" type="button" data-md="italic">I</button>
+                  <button class="tool-btn" type="button" data-md="code">Code</button>
+                  <button class="tool-btn" type="button" data-md="codeblock">Block</button>
+                  <button class="tool-btn" type="button" data-md="math">$ Math</button>
+                  <button class="tool-btn" type="button" data-md="mathblock">$$ Block</button>
+                  <button class="tool-btn" type="button" data-md="quote">Quote</button>
+                  <button class="tool-btn" type="button" data-md="list">List</button>
+                  <button class="tool-btn" type="button" data-md="link">Link</button>
+                  <button class="tool-btn" type="button" data-md="table">Table</button>
+                  <button id="insert-img-btn" class="tool-btn" type="button">+ Image</button>
+                  <input id="inline-file-input" type="file" accept="image/*" class="hidden" />
+                </div>
+                <span id="word-count" class="status-pill">0 words</span>
+              </div>
+              <textarea
+                id="md-editor"
+                class="md-editor"
+                placeholder="Write your lesson in Markdown + LaTeX here... (Drag & drop images or Ctrl+S to save)"
+                spellcheck="true"
+              ></textarea>
+            </div>
+
+            <div class="preview-pane">
+              <div class="pane-bar">
+                <span style="font-size: 12px; color: var(--muted); font-weight: 500">Live Preview</span>
+                <div class="inline-row">
+                  <button id="mode-article-btn" class="btn btn-sm btn-primary" type="button">
+                    Lesson
+                  </button>
+                  <button id="mode-card-btn" class="btn btn-sm" type="button">
+                    Syllabus Card
+                  </button>
+                </div>
+              </div>
+              <div class="preview-scroll">
+                <div id="article-preview" class="preview-article">
+                  <div id="prev-meta-badges" class="preview-badges"></div>
+                  <h1 id="prev-title" class="preview-title">Untitled Lesson</h1>
+                  <p id="prev-date" class="preview-date"></p>
+                  <div class="preview-divider"></div>
+                  <article id="prev-body" class="prose"></article>
+                </div>
+                <div id="card-preview" class="card-preview-wrap hidden">
+                  <div class="blog-card-preview">
+                    <img id="card-prev-img" class="blog-card-thumb hidden" alt="Thumbnail preview" />
+                    <div class="blog-card-body">
+                      <div id="card-prev-module" class="card-module-pill">Module</div>
+                      <h2 id="card-prev-title" class="blog-card-title">Untitled Lesson</h2>
+                      <p id="card-prev-summary" class="card-prev-summary"></p>
+                      <div class="blog-card-footer">
+                        <span id="card-prev-date"></span>
+                        <span id="card-prev-order">01</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- New Track Modal -->
+    <div id="track-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h2>Create New Partition</h2>
+        <p class="auth-sub" style="margin-bottom: 14px">
+          Creates <code>content/&lt;slug&gt;/_track.json</code> for a new subject track.
+        </p>
+        <form id="track-form">
+          <div class="field">
+            <label for="track-title">Track Title</label>
+            <input id="track-title" class="input" type="text" placeholder="Computer Networks" required />
+          </div>
+          <div class="inline-row" style="gap: 10px">
+            <div class="field" style="flex: 1">
+              <label for="track-slug">Slug</label>
+              <input id="track-slug" class="input" type="text" placeholder="cn" required />
+            </div>
+            <div class="field" style="width: 90px">
+              <label for="track-order">Order</label>
+              <input id="track-order" class="input" type="number" min="1" value="5" required />
+            </div>
+          </div>
+          <div class="inline-row" style="gap: 10px">
+            <div class="field" style="flex: 1">
+              <label for="track-level">Level</label>
+              <select id="track-level" class="select">
+                <option value="Foundational">Foundational</option>
+                <option value="Core" selected>Core</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Advanced">Advanced</option>
+              </select>
+            </div>
+            <div class="field" style="flex: 1">
+              <label for="track-icon">Icon</label>
+              <select id="track-icon" class="select">
+                <option value="cpu">cpu</option>
+                <option value="brain">brain</option>
+                <option value="layers">layers</option>
+                <option value="binary">binary</option>
+                <option value="network">network</option>
+                <option value="database">database</option>
+                <option value="terminal">terminal</option>
+                <option value="book">book</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="track-summary">Summary</label>
+            <input id="track-summary" class="input" type="text" placeholder="TCP/IP, congestion control, routing, and TLS..." required />
+          </div>
+          <p id="track-error" class="error-msg hidden"></p>
+          <div class="modal-actions">
+            <button id="track-cancel-btn" class="btn" type="button">Cancel</button>
+            <button id="track-confirm-btn" class="btn btn-primary" type="submit">Create Track</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Git Publish Modal -->
+    <div id="publish-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h2>Publish to Git</h2>
+        <p class="auth-sub" style="margin-bottom: 10px">
+          Commits changes in <code>content/</code> and <code>public/media/</code>.
+        </p>
+        <div id="git-files" class="git-file-list">Loading...</div>
+        <div class="field">
+          <label for="commit-msg">Commit message</label>
+          <input id="commit-msg" class="input" type="text" value="Update knowledge base notes" />
+        </div>
+        <label class="checkbox-row">
+          <input id="git-push-check" type="checkbox" checked />
+          <span>Also run <code>git push</code> (triggers Cloudflare Pages deploy)</span>
+        </label>
+        <p id="git-error" class="error-msg hidden"></p>
+        <div class="modal-actions">
+          <button id="git-cancel-btn" class="btn" type="button">Cancel</button>
+          <button id="git-confirm-btn" class="btn btn-primary" type="button">Commit &amp; Publish</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

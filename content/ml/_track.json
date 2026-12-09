@@ -1,0 +1,8 @@
+{
+  "title": "Machine Learning",
+  "slug": "ml",
+  "order": 2,
+  "level": "Intermediate",
+  "summary": "Linear models, optimization, regularization, and statistical learning theory.",
+  "icon": "brain"
+}

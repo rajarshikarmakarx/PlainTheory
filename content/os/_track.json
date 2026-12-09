@@ -1,0 +1,8 @@
+{
+  "title": "Operating Systems",
+  "slug": "os",
+  "order": 1,
+  "level": "Core",
+  "summary": "Processes, virtual memory, CPU scheduling, and concurrency from hardware traps up.",
+  "icon": "cpu"
+}

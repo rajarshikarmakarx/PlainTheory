@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js & Build Artifacts
+.next/
+out/
+build/
+.content-collections/
+next-env.d.ts
+public/search-index.json
+
+# Local CMS Credentials
+.cms.env
+
+# Misc
+.DS_Store
+*.tsbuildinfo
+
+#commit message
+commit.txt

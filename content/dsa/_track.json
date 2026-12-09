@@ -1,0 +1,8 @@
+{
+  "title": "Data Structures & Algorithms",
+  "slug": "dsa",
+  "order": 4,
+  "level": "Foundational",
+  "summary": "Asymptotic complexity, recurrences, trees, graphs, and dynamic programming proofs.",
+  "icon": "binary"
+}
