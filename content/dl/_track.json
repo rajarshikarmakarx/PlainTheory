@@ -4,5 +4,6 @@
   "order": 3,
   "level": "Advanced",
   "summary": "Computational graphs, backpropagation, normalization, and attention mechanisms.",
-  "icon": "layers"
+  "icon": "layers",
+  "image": "/images/tracks/dl.webp"
 }

@@ -4,5 +4,6 @@
   "order": 2,
   "level": "Intermediate",
   "summary": "Linear models, optimization, regularization, and statistical learning theory.",
-  "icon": "brain"
+  "icon": "brain",
+  "image": "/images/tracks/ml.webp"
 }

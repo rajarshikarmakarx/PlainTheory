@@ -8,6 +8,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { z } from "zod";
 import { remarkCodeMeta } from "./src/lib/remark-code-meta";
+import { remarkMermaid } from "./src/lib/remark-mermaid";
 
 export type LessonHeading = {
   id: string;
@@ -78,6 +79,7 @@ const tracks = defineCollection({
     level: z.string(),
     summary: z.string(),
     icon: z.string().optional(),
+    image: z.string().optional(),
   }),
 });
 
@@ -104,7 +106,7 @@ const lessons = defineCollection({
     const readingMinutes = computeReadingMinutes(document.content);
 
     const mdx = await compileMDX(context, document, {
-      remarkPlugins: [remarkGfm, remarkMath, remarkCodeMeta],
+      remarkPlugins: [remarkGfm, remarkMath, remarkMermaid, remarkCodeMeta],
       rehypePlugins: [
         rehypeSlug,
         rehypeKatex,

@@ -37,6 +37,7 @@ const CONTENT_DIR = path.join(ROOT_DIR, "content");
 const CMS_PUBLIC_DIR = path.join(__dirname, "public");
 const SITE_PUBLIC_DIR = path.join(ROOT_DIR, "public");
 const KATEX_DIST_DIR = path.join(ROOT_DIR, "node_modules", "katex", "dist");
+const MERMAID_DIST_DIR = path.join(ROOT_DIR, "node_modules", "mermaid", "dist");
 
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.CMS_PORT || 4000);
@@ -249,6 +250,7 @@ async function listTracks() {
         level: String(meta.level || "Core"),
         summary: String(meta.summary || ""),
         icon: String(meta.icon || "book"),
+        image: meta.image ? String(meta.image) : undefined,
         lessonCount,
       });
     } catch {
@@ -460,6 +462,7 @@ async function handleApi(req, res, url) {
     const level = String(body.level || "Core").trim() || "Core";
     const summary = String(body.summary || "").trim();
     const icon = String(body.icon || "book").trim() || "book";
+    const image = String(body.image || "").trim();
 
     if (!title || !summary) {
       sendJson(res, 400, { error: "Track title and summary are required." });
@@ -495,9 +498,65 @@ async function handleApi(req, res, url) {
       level,
       summary,
       icon,
+      ...(image ? { image } : {}),
     };
     await writeFile(metaPath, JSON.stringify(trackData, null, 2) + "\n", "utf8");
     sendJson(res, 201, { created: true, track: { ...trackData, lessonCount: 0 } });
+    return;
+  }
+
+  if (pathname.startsWith("/api/tracks/") && req.method === "PUT") {
+    const rawSlug = decodeURIComponent(pathname.slice("/api/tracks/".length)).trim().toLowerCase();
+    if (!SLUG_RE.test(rawSlug)) {
+      sendJson(res, 400, {
+        error: "Track slug must be lowercase letters, numbers, and hyphens only.",
+      });
+      return;
+    }
+
+    const trackDir = resolveInside(CONTENT_DIR, rawSlug);
+    if (!trackDir) {
+      sendJson(res, 400, { error: "Invalid track path." });
+      return;
+    }
+
+    const metaPath = path.join(trackDir, "_track.json");
+    try {
+      await stat(metaPath);
+    } catch {
+      sendJson(res, 404, { error: `Track "${rawSlug}" not found.` });
+      return;
+    }
+
+    const body = await readJsonBody(req);
+    const title = String(body.title || "").trim();
+    const order = Number(body.order || 1);
+    const level = String(body.level || "Core").trim() || "Core";
+    const summary = String(body.summary || "").trim();
+    const icon = String(body.icon || "book").trim() || "book";
+    const image = String(body.image || "").trim();
+
+    if (!title || !summary) {
+      sendJson(res, 400, { error: "Track title and summary are required." });
+      return;
+    }
+
+    const files = await readdir(trackDir, { withFileTypes: true });
+    const lessonCount = files.filter(
+      (f) => f.isFile() && /\.(md|mdx)$/i.test(f.name)
+    ).length;
+
+    const trackData = {
+      title,
+      slug: rawSlug,
+      order: Number.isFinite(order) && order > 0 ? Math.floor(order) : 1,
+      level,
+      summary,
+      icon,
+      ...(image ? { image } : {}),
+    };
+    await writeFile(metaPath, JSON.stringify(trackData, null, 2) + "\n", "utf8");
+    sendJson(res, 200, { updated: true, track: { ...trackData, lessonCount } });
     return;
   }
 
@@ -838,6 +897,15 @@ async function handleRequest(req, res) {
       if (servedKatex) return;
     }
 
+    if (url.pathname.startsWith("/mermaid/")) {
+      const servedMermaid = await serveStaticFile(
+        res,
+        MERMAID_DIST_DIR,
+        url.pathname.slice("/mermaid/".length)
+      );
+      if (servedMermaid) return;
+    }
+
     const servedCmsAsset = await serveStaticFile(
       res,
       CMS_PUBLIC_DIR,
@@ -876,7 +944,7 @@ async function main() {
   await mkdir(CONTENT_DIR, { recursive: true });
   const server = http.createServer(handleRequest);
   server.listen(PORT, HOST, () => {
-    console.log(`\nFirst Principles CS Local CMS running at http://localhost:${PORT}`);
+    console.log(`\nPlainTheory Local CMS running at http://localhost:${PORT}`);
     console.log(`Content directory: ${CONTENT_DIR}\n`);
   });
 }

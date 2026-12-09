@@ -1,0 +1,37 @@
+PlainTheory - Rajarshi's Online Notes
+Future Prospects & Roadmap
+=========================================
+
+1. Reader & Study Experience
+   - Interactive Visualizers (MDX Components): Embed interactive simulations
+     inside lessons (e.g., CPU scheduling timelines, gradient descent contour
+     steppers, binary heap sift animations).
+   - Progress Tracking & Bookmarks (localStorage): "Mark lesson as completed"
+     toggles on lesson pages with progress bars on track syllabus pages and
+     partition cards.
+   - Reader Controls & Focus Mode: Toggle reading width, font size, serif/sans
+     mode, or collapse both sidebars for distraction-free study.
+   - Print / Export-to-PDF Stylesheet: `@media print` rules in globals.css to
+     hide navbars and sidebars for clean printable cheat sheets.
+   - Collapsible Proof / Derivation Blocks: `<Proof>` / `<Derive>` MDX
+     components so long derivations can be expanded on demand.
+
+2. Search & Knowledge Graph
+   - Full-Text Body Search & Formula Tagging: Index stripped lesson body text
+     in `scripts/generate-search-index.mjs` with snippet highlighting in Cmd+K.
+   - Prerequisite & Related Notes Graph: Optional `prerequisites` and `related`
+     frontmatter links connecting concepts across tracks.
+   - Per-Track & Per-Lesson OpenGraph Images: Static `opengraph-image.tsx`
+     routes under `src/app/[track]/` and `src/app/[track]/[lesson]/`.
+
+3. Localhost CMS Studio (`cms/`)
+   - Unsaved-Work Autosave & Media Browser: Local draft recovery in
+     `localStorage` plus a gallery picker for existing files in `public/media/`.
+   - Cloudflare R2 Upload Adapter: Replace local `public/media/` disk storage
+     in `POST /api/media` with S3/R2 bucket uploads when media scales.
+
+4. Content & Deployment
+   - Additional CSE Partitions: Computer Networks (`cn`), Database Management
+     Systems (`dbms`), Computer Architecture (`coa`), and Compilers (`compilers`).
+   - CI & RSS Feed: GitHub Actions workflow running `npm run lint`,
+     `npx tsc --noEmit`, and `npm run build` on push, plus static `/rss.xml`.

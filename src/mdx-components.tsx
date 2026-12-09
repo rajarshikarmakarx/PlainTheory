@@ -1,6 +1,7 @@
 import { Callout } from "@/components/mdx/callout";
 import { CodeBlock } from "@/components/mdx/code-block";
 import { MediaContainer } from "@/components/mdx/media-container";
+import { MermaidDiagram } from "@/components/mdx/mermaid-diagram";
 import type { ComponentProps } from "react";
 
 type FigureProps = ComponentProps<"figure"> & {
@@ -19,6 +20,7 @@ type CodeProps = ComponentProps<"code"> & {
 
 export const mdxComponents = {
   MediaContainer,
+  MermaidDiagram,
   Callout,
   figure: ({ className, ...props }: FigureProps) => {
     if (props["data-rehype-pretty-code-figure"] !== undefined) {

@@ -24,6 +24,20 @@ A compiled binary sitting on disk (e.g., an ELF executable) is passive bytes. On
 | Communication | IPC (pipes, sockets, shared memory) | Direct memory reads/writes |
 | Fault Isolation | Crash stays contained | Segfault tears down entire process |
 
+## Process State Lifecycle
+
+Every active process transitions across kernel scheduling queues as it waits for CPU time or blocking I/O:
+
+```mermaid
+flowchart LR
+  New(["New"]) -->|"admitted"| Ready["Ready Queue"]
+  Ready -->|"scheduler dispatch"| Running["Running (CPU)"]
+  Running -->|"timer interrupt"| Ready
+  Running -->|"I/O or wait()"| Blocked["Blocked / Waiting"]
+  Blocked -->|"I/O complete"| Ready
+  Running -->|"exit()"| Terminated(["Terminated"])
+```
+
 ## Limited Direct Execution & Traps
 
 If the OS only ran user code in software simulation, programs would crawl. Instead, modern CPUs execute user instructions **directly on bare metal** in unprivileged **User Mode** (`Ring 3` on x86, `EL0` on ARM64).

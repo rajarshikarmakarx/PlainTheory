@@ -3,10 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>First Principles CS — Local CMS</title>
+    <title>PlainTheory — Local CMS</title>
     <link rel="stylesheet" href="/katex/katex.min.css" />
     <link rel="stylesheet" href="/styles.css" />
     <script defer src="/katex/katex.min.js"></script>
+    <script defer src="/mermaid/mermaid.min.js"></script>
   </head>
   <body>
     <!-- Setup / Login Screen -->
@@ -51,7 +52,7 @@
       <header class="topbar">
         <div class="topbar-left">
           <div class="brand">
-            <span>FPCS Studio</span>
+            <span>PlainTheory Studio</span>
             <span id="save-status" class="status-pill saved">Ready</span>
           </div>
         </div>
@@ -79,6 +80,9 @@
           <div class="sidebar-head">
             <div class="inline-row">
               <select id="track-filter" class="select" aria-label="Filter by partition"></select>
+              <button id="edit-track-btn" class="btn btn-sm" type="button" title="Edit selected partition">
+                Edit
+              </button>
               <button id="new-track-btn" class="btn btn-sm" type="button" title="Create new partition">
                 + Track
               </button>
@@ -171,6 +175,7 @@
                   <button class="tool-btn" type="button" data-md="italic">I</button>
                   <button class="tool-btn" type="button" data-md="code">Code</button>
                   <button class="tool-btn" type="button" data-md="codeblock">Block</button>
+                  <button class="tool-btn" type="button" data-md="mermaid">Mermaid</button>
                   <button class="tool-btn" type="button" data-md="math">$ Math</button>
                   <button class="tool-btn" type="button" data-md="mathblock">$$ Block</button>
                   <button class="tool-btn" type="button" data-md="quote">Quote</button>
@@ -231,11 +236,11 @@
       </div>
     </div>
 
-    <!-- New Track Modal -->
+    <!-- Create / Edit Track Modal -->
     <div id="track-modal" class="modal-backdrop hidden">
       <div class="modal-card">
-        <h2>Create New Partition</h2>
-        <p class="auth-sub" style="margin-bottom: 14px">
+        <h2 id="track-modal-title">Create New Partition</h2>
+        <p id="track-modal-sub" class="auth-sub" style="margin-bottom: 14px">
           Creates <code>content/&lt;slug&gt;/_track.json</code> for a new subject track.
         </p>
         <form id="track-form">
@@ -280,6 +285,14 @@
           <div class="field">
             <label for="track-summary">Summary</label>
             <input id="track-summary" class="input" type="text" placeholder="TCP/IP, congestion control, routing, and TLS..." required />
+          </div>
+          <div class="field">
+            <label for="track-image">Cover Thumbnail URL (optional)</label>
+            <div class="inline-row">
+              <input id="track-image" class="input" type="text" placeholder="/images/tracks/... or /media/..." />
+              <button id="upload-track-img-btn" class="btn btn-sm" type="button">Upload</button>
+              <input id="track-file-input" type="file" accept="image/*" class="hidden" />
+            </div>
           </div>
           <p id="track-error" class="error-msg hidden"></p>
           <div class="modal-actions">

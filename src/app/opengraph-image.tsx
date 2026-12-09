@@ -4,7 +4,7 @@ import { SITE } from "@/lib/site";
 
 export const dynamic = "force-static";
 
-export const alt = SITE.name;
+export const alt = SITE.fullTitle;
 export const size = ogSize;
 export const contentType = "image/png";
 
@@ -16,7 +16,7 @@ export default async function Image() {
       (
         <div style={ogStyles.outerWrapper}>
           <div style={ogStyles.wrapper}>
-            <div style={ogStyles.badge}>Open CSE Knowledge Base</div>
+            <div style={ogStyles.badge}>Rajarshi&apos;s Online Notes</div>
             <div style={ogStyles.mainContainer}>
               <div style={ogStyles.title}>{SITE.name}</div>
               <div style={ogStyles.description}>{SITE.tagline}</div>

@@ -1,4 +1,4 @@
-# First Principles CS — Online CSE Knowledge Base
+# PlainTheory - Rajarshi's Online Notes
 
 A static-exportable Computer Science knowledge base (*Paul's Online Notes* style) built with **Next.js App Router (`output: "export"`)**, **Content Collections**, **KaTeX**, **Shiki / rehype-pretty-code**, and a **zero-dependency localhost CMS**.
 

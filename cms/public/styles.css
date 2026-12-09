@@ -576,6 +576,35 @@ select {
   background: var(--bg-subtle);
 }
 
+.md-mermaid-block {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 1.2em 0;
+  background: var(--bg-subtle);
+}
+
+.mermaid-render {
+  padding: 16px;
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.mermaid-render svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.mermaid-fallback {
+  margin: 0;
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
 .md-code-lang {
   font-family: var(--font-mono);
   font-size: 11px;

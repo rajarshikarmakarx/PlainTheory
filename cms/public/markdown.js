@@ -128,8 +128,15 @@ export function renderMarkdown(markdown) {
         i++;
       }
       if (i < lines.length) i++;
+      const rawCode = codeLines.join("\n");
+      if (lang.toLowerCase() === "mermaid") {
+        out.push(
+          `<div class="md-mermaid-block"><div class="md-code-lang">mermaid</div><div class="mermaid-render" data-mermaid="${escapeHtml(rawCode)}"><pre class="mermaid-fallback">${escapeHtml(rawCode)}</pre></div></div>`
+        );
+        continue;
+      }
       out.push(
-        `<div class="md-code-block"><div class="md-code-lang">${escapeHtml(headerLabel)}</div><pre class="shiki" data-lang="${escapeHtml(lang)}"><code>${escapeHtml(codeLines.join("\n"))}</code></pre></div>`
+        `<div class="md-code-block"><div class="md-code-lang">${escapeHtml(headerLabel)}</div><pre class="shiki" data-lang="${escapeHtml(lang)}"><code>${escapeHtml(rawCode)}</code></pre></div>`
       );
       continue;
     }

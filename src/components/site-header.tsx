@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Search } from "lucide-react";
+import { Mail, Search } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
 import { SearchCommand } from "@/components/search-command";
 import { SITE } from "@/lib/site";
@@ -29,7 +29,7 @@ export function SiteHeader({ tracks }: { tracks: HeaderTrack[] }) {
               className="flex items-center gap-2 font-semibold tracking-tight text-sm text-foreground shrink-0"
             >
               <span className="inline-flex size-6 items-center justify-center rounded-md border border-border bg-card font-mono text-[11px]">
-                FP
+                {SITE.shortName}
               </span>
               <span>{SITE.name}</span>
             </Link>
@@ -73,14 +73,12 @@ export function SiteHeader({ tracks }: { tracks: HeaderTrack[] }) {
             </button>
 
             <a
-              href={SITE.portfolioUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-border bg-card/60 hover:bg-accent/60 text-xs text-muted-foreground hover:text-foreground transition-colors"
+              href={`mailto:${SITE.email}`}
+              title={`Email ${SITE.email}`}
+              aria-label={`Email ${SITE.email}`}
+              className="inline-flex items-center justify-center size-8 rounded-lg border border-border bg-card/60 hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
             >
-              <span className="sm:hidden">Portfolio</span>
-              <span className="hidden sm:inline">{SITE.author}</span>
-              <ArrowUpRight className="size-3" aria-hidden />
+              <Mail className="size-4 shrink-0" aria-hidden />
             </a>
 
             <ModeToggle />

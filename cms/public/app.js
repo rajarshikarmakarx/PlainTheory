@@ -33,6 +33,7 @@ const els = {
   saveBtn: document.getElementById("save-btn"),
   logoutBtn: document.getElementById("logout-btn"),
   trackFilter: document.getElementById("track-filter"),
+  editTrackBtn: document.getElementById("edit-track-btn"),
   newTrackBtn: document.getElementById("new-track-btn"),
   newPostBtn: document.getElementById("new-post-btn"),
   searchInput: document.getElementById("search-input"),
@@ -69,6 +70,8 @@ const els = {
   cardPrevDate: document.getElementById("card-prev-date"),
   cardPrevOrder: document.getElementById("card-prev-order"),
   trackModal: document.getElementById("track-modal"),
+  trackModalTitle: document.getElementById("track-modal-title"),
+  trackModalSub: document.getElementById("track-modal-sub"),
   trackForm: document.getElementById("track-form"),
   trackTitle: document.getElementById("track-title"),
   trackSlug: document.getElementById("track-slug"),
@@ -76,6 +79,9 @@ const els = {
   trackLevel: document.getElementById("track-level"),
   trackIcon: document.getElementById("track-icon"),
   trackSummary: document.getElementById("track-summary"),
+  trackImage: document.getElementById("track-image"),
+  uploadTrackImgBtn: document.getElementById("upload-track-img-btn"),
+  trackFileInput: document.getElementById("track-file-input"),
   trackError: document.getElementById("track-error"),
   trackCancelBtn: document.getElementById("track-cancel-btn"),
   trackConfirmBtn: document.getElementById("track-confirm-btn"),
@@ -91,6 +97,9 @@ const els = {
 
 let slugManuallyEdited = false;
 let trackSlugManuallyEdited = false;
+let trackModalMode = "create";
+let mermaidRenderSeq = 0;
+let mermaidTimer = null;
 let toastTimer = null;
 let highlightTimer = null;
 let highlightGeneration = 0;
@@ -197,6 +206,43 @@ function scheduleHighlight() {
   }, 150);
 }
 
+function renderMermaidBlocks() {
+  const nodes = els.prevBody.querySelectorAll(".mermaid-render[data-mermaid]");
+  if (nodes.length === 0) return;
+  if (!window.mermaid || typeof window.mermaid.render !== "function") return;
+
+  if (mermaidTimer) clearTimeout(mermaidTimer);
+  mermaidTimer = setTimeout(async () => {
+    const isDark = document.documentElement.classList.contains("dark");
+    try {
+      window.mermaid.initialize({
+        startOnLoad: false,
+        theme: isDark ? "dark" : "neutral",
+        securityLevel: "loose",
+      });
+
+      for (const node of nodes) {
+        const chart = node.getAttribute("data-mermaid") || "";
+        if (!chart.trim()) continue;
+        const id = `cms-mermaid-${++mermaidRenderSeq}`;
+        try {
+          const { svg } = await window.mermaid.render(id, chart);
+          if (node.isConnected) {
+            node.innerHTML = svg;
+          }
+        } catch (err) {
+          if (node.isConnected) {
+            const msg = err instanceof Error ? err.message : "Mermaid syntax error";
+            node.innerHTML = `<pre class="mermaid-fallback">${msg}\n\n${chart.replace(/</g, "&lt;")}</pre>`;
+          }
+        }
+      }
+    } catch {
+      // keep fallback pre block
+    }
+  }, 150);
+}
+
 function updatePreview() {
   const title = els.title.value.trim() || "Untitled Lesson";
   const trackObj = state.tracks.find((t) => t.slug === els.track.value);
@@ -219,6 +265,7 @@ function updatePreview() {
   els.prevDate.textContent = formattedDate ? `Published ${formattedDate}` : "";
   els.prevBody.innerHTML = renderMarkdown(body);
   scheduleHighlight();
+  renderMermaidBlocks();
 
   els.cardPrevModule.textContent = moduleName;
   els.cardPrevTitle.textContent = title;
@@ -656,6 +703,9 @@ function applyToolbarAction(action) {
     case "codeblock":
       insertAtCursor('\n```python title="example.py"\n# code here\n```\n');
       break;
+    case "mermaid":
+      insertAtCursor("\n```mermaid\nflowchart LR\n  A[\"Input\"] --> B[\"Process\"] --> C[\"Output\"]\n```\n");
+      break;
     case "math":
       wrapSelection("$", "$", "O(n \\log n)");
       break;
@@ -678,39 +728,92 @@ function applyToolbarAction(action) {
 }
 
 function openTrackModal() {
+  trackModalMode = "create";
   els.trackError.classList.add("hidden");
   trackSlugManuallyEdited = false;
+  els.trackModalTitle.textContent = "Create New Partition";
+  els.trackModalSub.innerHTML =
+    "Creates <code>content/&lt;slug&gt;/_track.json</code> for a new subject track.";
+  els.trackConfirmBtn.textContent = "Create Track";
+  els.trackSlug.disabled = false;
   els.trackTitle.value = "";
   els.trackSlug.value = "";
   els.trackOrder.value = String(state.tracks.length + 1);
   els.trackLevel.value = "Core";
   els.trackIcon.value = "book";
   els.trackSummary.value = "";
+  els.trackImage.value = "";
   els.trackModal.classList.remove("hidden");
   els.trackTitle.focus();
 }
 
-async function submitNewTrack(e) {
+function openEditTrackModal() {
+  const targetSlug =
+    els.trackFilter.value || els.track.value || state.tracks[0]?.slug;
+  const track = state.tracks.find((t) => t.slug === targetSlug);
+  if (!track) {
+    showToast("No partition available to edit.");
+    return;
+  }
+
+  trackModalMode = "edit";
+  els.trackError.classList.add("hidden");
+  trackSlugManuallyEdited = true;
+  els.trackModalTitle.textContent = `Edit Partition (${track.slug})`;
+  els.trackModalSub.innerHTML = `Updates <code>content/${track.slug}/_track.json</code>.`;
+  els.trackConfirmBtn.textContent = "Save Track";
+  els.trackSlug.disabled = true;
+  els.trackTitle.value = track.title;
+  els.trackSlug.value = track.slug;
+  els.trackOrder.value = String(track.order || 1);
+  els.trackLevel.value = track.level || "Core";
+  els.trackIcon.value = track.icon || "book";
+  els.trackSummary.value = track.summary || "";
+  els.trackImage.value = track.image || "";
+  els.trackModal.classList.remove("hidden");
+  els.trackTitle.focus();
+}
+
+async function submitTrackForm(e) {
   e.preventDefault();
   els.trackError.classList.add("hidden");
   els.trackConfirmBtn.disabled = true;
+  const slug = els.trackSlug.value.trim().toLowerCase();
+  const payload = {
+    title: els.trackTitle.value.trim(),
+    slug,
+    order: Number(els.trackOrder.value || 1),
+    level: els.trackLevel.value,
+    icon: els.trackIcon.value,
+    summary: els.trackSummary.value.trim(),
+    image: els.trackImage.value.trim(),
+  };
+
   try {
-    const res = await api("/api/tracks", {
-      method: "POST",
-      body: JSON.stringify({
-        title: els.trackTitle.value.trim(),
-        slug: els.trackSlug.value.trim().toLowerCase(),
-        order: Number(els.trackOrder.value || 1),
-        level: els.trackLevel.value,
-        icon: els.trackIcon.value,
-        summary: els.trackSummary.value.trim(),
-      }),
+    const isEdit = trackModalMode === "edit";
+    const endpoint = isEdit
+      ? `/api/tracks/${encodeURIComponent(slug)}`
+      : "/api/tracks";
+    const res = await api(endpoint, {
+      method: isEdit ? "PUT" : "POST",
+      body: JSON.stringify(payload),
     });
     els.trackModal.classList.add("hidden");
     state.activeTrackFilter = res.track.slug;
-    await refreshWorkspace();
-    els.track.value = res.track.slug;
-    showToast(`Created partition ${res.track.title}`);
+    const prevTarget =
+      state.activeTrack && state.activeSlug
+        ? { track: state.activeTrack, slug: state.activeSlug }
+        : null;
+    await refreshWorkspace(prevTarget);
+    if (!isEdit) {
+      els.track.value = res.track.slug;
+    }
+    updatePreview();
+    showToast(
+      isEdit
+        ? `Updated partition ${res.track.title}`
+        : `Created partition ${res.track.title}`
+    );
   } catch (err) {
     els.trackError.textContent = err.message;
     els.trackError.classList.remove("hidden");
@@ -773,7 +876,7 @@ function renderAuthView() {
     els.authSubmit.textContent = "Create Account & Enter Studio";
     els.authPassword.autocomplete = "new-password";
   } else {
-    els.authTitle.textContent = "Sign in to FPCS Studio";
+    els.authTitle.textContent = "Sign in to PlainTheory Studio";
     els.authSubtitle.innerHTML =
       "Log in to write and preview partitioned lessons in <code>content/</code>.";
     els.authSubmit.textContent = "Sign in";
@@ -804,6 +907,7 @@ if (localStorage.getItem("cms-theme") === "dark") {
 els.themeToggle.addEventListener("click", () => {
   const isDark = document.documentElement.classList.toggle("dark");
   localStorage.setItem("cms-theme", isDark ? "dark" : "light");
+  renderMermaidBlocks();
 });
 
 els.authForm.addEventListener("submit", async (e) => {
@@ -839,9 +943,36 @@ els.trackFilter.addEventListener("change", () => {
   renderSidebar();
 });
 
+els.editTrackBtn.addEventListener("click", openEditTrackModal);
 els.newTrackBtn.addEventListener("click", openTrackModal);
 els.trackCancelBtn.addEventListener("click", () => els.trackModal.classList.add("hidden"));
-els.trackForm.addEventListener("submit", submitNewTrack);
+els.trackForm.addEventListener("submit", submitTrackForm);
+
+els.uploadTrackImgBtn.addEventListener("click", () => els.trackFileInput.click());
+els.trackFileInput.addEventListener("change", async () => {
+  const file = els.trackFileInput.files?.[0];
+  if (!file) return;
+  try {
+    const { filename, dataUrl } = await optimizeImageBeforeUpload(file);
+    const track = els.trackSlug.value.trim().toLowerCase() || "general";
+    const res = await api("/api/media", {
+      method: "POST",
+      body: JSON.stringify({
+        filename,
+        dataUrl,
+        track,
+        slug: "track-cover",
+      }),
+    });
+    els.trackImage.value = res.url;
+    const kb = res.bytes ? ` (${Math.max(1, Math.round(res.bytes / 1024))} KB)` : "";
+    showToast(`Track thumbnail uploaded${kb}`);
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    els.trackFileInput.value = "";
+  }
+});
 
 els.trackTitle.addEventListener("input", () => {
   if (!trackSlugManuallyEdited) {

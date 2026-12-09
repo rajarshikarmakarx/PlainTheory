@@ -4,5 +4,6 @@
   "order": 4,
   "level": "Foundational",
   "summary": "Asymptotic complexity, recurrences, trees, graphs, and dynamic programming proofs.",
-  "icon": "binary"
+  "icon": "binary",
+  "image": "/images/tracks/dsa.webp"
 }
