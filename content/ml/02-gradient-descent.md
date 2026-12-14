@@ -4,10 +4,10 @@ module: "Optimization"
 order: 2
 level: "Intermediate"
 publishedAt: "2026-11-24"
-updatedAt: "2026-12-03"
+updatedAt: "2026-12-14"
 summary: "Convexity, step-size bounds via Lipschitz smoothness, condition numbers, and momentum."
+draft: true
 ---
-
 When closed-form matrix inversion is $O(d^3)$ or the loss is non-linear (logistic loss, neural nets), iterative first-order optimization becomes essential.
 
 ## First-Order Update & Smoothness

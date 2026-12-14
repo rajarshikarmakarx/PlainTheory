@@ -4,10 +4,10 @@ module: "Process Abstractions"
 order: 1
 level: "Core"
 publishedAt: "2026-11-15"
-updatedAt: "2026-12-01"
+updatedAt: "2026-12-14"
 summary: "How the OS virtualizes the CPU using process control blocks, context switches, and lightweight execution threads."
+draft: true
 ---
-
 An **operating system** turns a single physical CPU (or a small number of cores) into the illusion of hundreds of independent machines running simultaneously. The fundamental unit of this virtualization is the **process**.
 
 > **First Principle:** A process is a *running program* paired with its own private machine state — registers, address space, open file descriptors, and kernel metadata.

@@ -4,10 +4,10 @@ module: "Scheduling & Concurrency"
 order: 3
 level: "Intermediate"
 publishedAt: "2026-11-28"
-updatedAt: "2026-12-03"
+updatedAt: "2026-12-14"
 summary: "Turnaround time, response time, MLFQ, and proportional-share scheduling behind Linux CFS and EEVDF."
+draft: true
 ---
-
 Once the OS can multiplex processes onto a CPU via traps and context switches, a policy question remains: **which runnable task should run next, and for how long?**
 
 ## Core Scheduling Metrics

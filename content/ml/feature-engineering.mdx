@@ -1,0 +1,68 @@
+---
+title: "Feature engineering"
+module: "Feature Engineering"
+order: 1
+level: "Foundational"
+publishedAt: "2026-12-14"
+updatedAt: "2026-12-14"
+summary: "Feature engineering is the process of using domain knowledge to extract features from raw data. These features can be used to improve the performance of machine learning algorithms."
+---
+Feature engineering is the process of using domain knowledge to extract features from raw data. These features can be used to improve the performance of machine learning algorithms. 
+
+![image](/media/os/feature-engineering/1797257816547-image.webp)
+
+
+```mermaid
+graph TD
+A[Feature Engineering]-->B[Feature Transformation]
+A[Feature Engineering]-->C[Feature Construction]
+A[Feature Engineering]-->D[Feature Selection]
+A[Feature Engineering]-->E[Feature Extraction]
+B[Feature Transformation]-->F[Missing value interpretation]
+B[Feature Transformation]-->G[Handling categorical features]
+B[Feature Transformation]-->H[Outlier detection]
+B[Feature Transformation]-->I[Feature Scaling]
+```
+## Feature transformation
+
+### Missing values
+
+Missing values is a big issue, because libraries like Scikitlearn dont accept missing values while training the model. Thus either we have to, 
+
+1. remove the missing values
+2. or fill the missing values 
+
+### Handling categorical values
+
+![image 1](/media/os/feature-engineering/1797257833819-image-1.webp)
+
+Libraries like Scikitlearn only accept numerical values, thus categorical values must be encoded into numerical forms using various methods. 
+
+### Outlier Detection
+
+There are certain algorithms which get impacted alot if there are too many outliers in the data. So its our duty to detect and  remove the outliers before giving the data to the algorithm. 
+
+### Feature Scaling
+![image 2](/media/os/feature-engineering/1797257874969-image-2.webp)
+
+At times the scale of the input columns, suppose the scales of (Age, Salary) here are quite different. Thus in algorithms where you have to find the euclidiean distance between two points, like in  KNN using the $\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}$
+ formula, the Salary factor dominates the prediction more than the age factor . To avoid this, you generally scale all the columns between small ranges like -1 to 1 using various techniques like Minmax scaling, standardization, normalization, etc.  
+
+## Feature construction
+
+Feature construction is the process of creating a totally new column in the dataframe based on your domain knowledge, the database, the requirements and constraints. It is generally a very intuition based thing. For example, in the Titanic dataset there columns showing the Sibling/Spouse or Parent/Child travelling like, 
+
+
+![image 3](/media/os/feature-engineering/1797257924160-image-3.webp)
+
+So here, maybe we can add the values in the SibSp and Parch columns into a new column Family and then assign them a category, like,  0 - Alone, 1-4 - Small and  4< Large, this way we reduce the clutter to a single column, making it easy for our algorithm to work upon and train the model on our data. 
+
+## Feature selection
+
+The process of extracting the most important features out of the given features to us, and discard the not so important features. This helps us to improve the performance and speed of our machine learning model because of working on a smaller dimension. 
+
+## Feature extraction
+
+The process of creating completely new independent features instead of the given features and use them to train the model is called feature extraction. The most important algorithms used here are PCA, LDA and TSNE.
+
+In the next lesson, we are going to learn about Standardization in feature scaling.

@@ -4,10 +4,10 @@ module: "Asymptotic Foundations"
 order: 1
 level: "Foundational"
 publishedAt: "2026-11-12"
-updatedAt: "2026-12-01"
+updatedAt: "2026-12-14"
 summary: "Formal Big-O, Big-Omega, Big-Theta bounds, amortized potential analysis, and the Master Theorem."
+draft: true
 ---
-
 Algorithm analysis abstracts away CPU clock speed and compiler quirks by counting dominant elementary operations as input size $n \to \infty$.
 
 ## Formal Asymptotic Bounds

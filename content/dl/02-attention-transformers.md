@@ -4,10 +4,10 @@ module: "Sequence Architectures"
 order: 2
 level: "Advanced"
 publishedAt: "2026-11-30"
-updatedAt: "2026-12-04"
+updatedAt: "2026-12-14"
 summary: "Query-Key-Value routing, why we divide by sqrt(d_k), causal masking, and multi-head projections."
+draft: true
 ---
-
 Unlike RNNs that compress sequence history through a fixed-size hidden vector $\mathbf{h}_t$, **self-attention** lets every token attend directly to every other token in $O(1)$ path length.
 
 ## Attention Equation

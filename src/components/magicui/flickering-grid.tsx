@@ -171,22 +171,27 @@ export const FlickeringGrid: React.FC<FlickeringGridProps> = ({
     updateCanvasSize();
 
     let lastTime = 0;
+    let lastDrawTime = 0;
+    const FRAME_INTERVAL_MS = 66;
     const animate = (time: number) => {
       if (!isInView) return;
 
-      const deltaTime = (time - lastTime) / 1000;
-      lastTime = time;
+      if (time - lastDrawTime >= FRAME_INTERVAL_MS) {
+        const deltaTime = lastTime ? (time - lastTime) / 1000 : 0.066;
+        lastTime = time;
+        lastDrawTime = time;
 
-      updateSquares(gridParams.squares, deltaTime);
-      drawGrid(
-        ctx,
-        canvas.width,
-        canvas.height,
-        gridParams.cols,
-        gridParams.rows,
-        gridParams.squares,
-        gridParams.dpr
-      );
+        updateSquares(gridParams.squares, deltaTime);
+        drawGrid(
+          ctx,
+          canvas.width,
+          canvas.height,
+          gridParams.cols,
+          gridParams.rows,
+          gridParams.squares,
+          gridParams.dpr
+        );
+      }
       animationFrameId = requestAnimationFrame(animate);
     };
 

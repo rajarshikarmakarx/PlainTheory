@@ -4,10 +4,10 @@ module: "Hierarchical Structures"
 order: 2
 level: "Core"
 publishedAt: "2026-11-19"
-updatedAt: "2026-12-02"
+updatedAt: "2026-12-14"
 summary: "Array-backed complete binary trees, O(log n) sift operations, and Floyd's O(n) heapify proof."
+draft: true
 ---
-
 A **binary min-heap** maintains two invariants: the tree is **complete** (every level full except possibly the last, filled left-to-right) and every parent satisfies $A[\text{parent}(i)] \le A[i]$.
 
 ## Implicit Array Indexing

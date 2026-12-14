@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import GithubSlugger from "github-slugger";
@@ -9,6 +9,8 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, "..");
 const CONTENT_DIR = path.join(ROOT_DIR, "content");
 const OUTPUT_PATH = path.join(ROOT_DIR, "public", "search-index.json");
+const MERMAID_SRC = path.join(ROOT_DIR, "node_modules", "mermaid", "dist", "mermaid.min.js");
+const MERMAID_DEST = path.join(ROOT_DIR, "public", "vendor", "mermaid.min.js");
 
 function extractHeadings(markdown) {
   const slugger = new GithubSlugger();
@@ -118,6 +120,26 @@ async function generateSearchIndex() {
 
   await writeFile(OUTPUT_PATH, JSON.stringify(payload, null, 2) + "\n", "utf8");
   console.log(`Generated public/search-index.json (${items.length} lessons across ${tracks.length} tracks)`);
+
+  try {
+    const srcStat = await stat(MERMAID_SRC);
+    let needsCopy = true;
+    try {
+      const destStat = await stat(MERMAID_DEST);
+      if (destStat.size === srcStat.size && destStat.mtimeMs >= srcStat.mtimeMs) {
+        needsCopy = false;
+      }
+    } catch {
+      needsCopy = true;
+    }
+    if (needsCopy) {
+      await mkdir(path.dirname(MERMAID_DEST), { recursive: true });
+      await copyFile(MERMAID_SRC, MERMAID_DEST);
+      console.log("Synced public/vendor/mermaid.min.js");
+    }
+  } catch {
+    // mermaid optional if not installed yet
+  }
 }
 
 generateSearchIndex().catch((err) => {

@@ -4,10 +4,10 @@ module: "Neural Foundations"
 order: 1
 level: "Intermediate"
 publishedAt: "2026-11-22"
-updatedAt: "2026-12-03"
+updatedAt: "2026-12-14"
 summary: "Reverse-mode automatic differentiation, vector-Jacobian products, and gradient flow through computational graphs."
+draft: true
 ---
-
 **Backpropagation** is not a mysterious neural heuristic — it is **reverse-mode automatic differentiation (AD)** applied to a scalar loss over a directed acyclic computational graph.
 
 > **First Principle:** Forward-mode AD computes one column of the Jacobian per pass ($O(d)$ passes for $d$ parameters). Reverse-mode AD computes one row per pass — so for a scalar loss $\mathcal{L}: \mathbb{R}^d \to \mathbb{R}$, **one backward pass** gives all $d$ parameter gradients simultaneously.

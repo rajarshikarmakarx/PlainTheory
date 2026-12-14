@@ -124,7 +124,7 @@ export default async function TrackSyllabusPage({
 
       {moduleGroups.length === 0 ? (
         <div className="rounded-xl border border-border bg-card/50 p-10 text-center text-sm text-muted-foreground">
-          No published lessons in this partition yet.
+          Coming soon!
         </div>
       ) : (
         <div className="space-y-10">

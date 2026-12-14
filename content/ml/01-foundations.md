@@ -4,10 +4,10 @@ module: "Linear Models & Risk"
 order: 1
 level: "Foundational"
 publishedAt: "2026-11-18"
-updatedAt: "2026-12-01"
+updatedAt: "2026-12-14"
 summary: "Empirical risk minimization, bias-variance decomposition, and closed-form ridge regression."
+draft: true
 ---
-
 Machine learning seeks a hypothesis $h \in \mathcal{H}$ that generalizes from finite training samples $\mathcal{D} = \{(\mathbf{x}_i, y_i)\}_{i=1}^n$ drawn i.i.d. from an unknown distribution $P(\mathbf{x}, y)$.
 
 ## Empirical Risk Minimization (ERM)

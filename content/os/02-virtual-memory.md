@@ -4,10 +4,10 @@ module: "Memory Virtualization"
 order: 2
 level: "Core"
 publishedAt: "2026-11-20"
-updatedAt: "2026-12-02"
+updatedAt: "2026-12-14"
 summary: "Address translation, multi-level page tables, TLB hit ratios, and page replacement fundamentals."
+draft: true
 ---
-
 Every pointer your C program dereferences is a **virtual address**, never a physical DRAM wire address. The **Memory Management Unit (MMU)** translates virtual addresses to physical frames on every instruction fetch and memory load.
 
 > **First Principle:** Virtual memory provides three guarantees simultaneously: **isolation** between processes, an **illusion of contiguous memory**, and **overcommit** backed by disk swap.

@@ -9,6 +9,7 @@ build/
 .content-collections/
 next-env.d.ts
 public/search-index.json
+public/vendor/
 
 # Local CMS Credentials
 .cms.env
