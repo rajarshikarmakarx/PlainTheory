@@ -12,6 +12,75 @@ const OUTPUT_PATH = path.join(ROOT_DIR, "public", "search-index.json");
 const MERMAID_SRC = path.join(ROOT_DIR, "node_modules", "mermaid", "dist", "mermaid.min.js");
 const MERMAID_DEST = path.join(ROOT_DIR, "public", "vendor", "mermaid.min.js");
 
+function normalizeTex(tex) {
+  let out = String(tex || "")
+    .replace(/\\(?:text|textbf|textit|mathrm|mathbf|mathbb|mathcal|operatorname|underbrace|overbrace)\{([^{}]*)\}/g, "$1")
+    .replace(/\\(bar|hat|vec|tilde)\{([^{}]*)\}/g, "$1 $2")
+    .replace(/\\([A-Za-z]+)/g, " $1 ")
+    .replace(/\s+/g, " ");
+
+  // Collapse nested { ... } inside frac/sqrt cleanly
+  for (let pass = 0; pass < 3; pass++) {
+    out = out
+      .replace(/\bfrac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1)/($2)")
+      .replace(/\bsqrt\s*\{([^{}]*)\}/g, "sqrt($1)");
+  }
+
+  return out
+    .replace(/\b(?:left|right|big|Big|bigg|Bigg)\b/g, " ")
+    .replace(/[{}]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractFormulas(markdown) {
+  const withoutFences = String(markdown || "").replace(/```[\s\S]*?```/g, " ");
+  const seen = new Set();
+  const formulas = [];
+
+  const pushFormula = (rawTex) => {
+    const cleaned = normalizeTex(rawTex);
+    if (!cleaned || cleaned.length < 2) return;
+    const clipped = cleaned.length > 120 ? `${cleaned.slice(0, 117)}...` : cleaned;
+    const key = clipped.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    formulas.push(clipped);
+  };
+
+  for (const match of withoutFences.matchAll(/\$\$([\s\S]+?)\$\$/g)) {
+    pushFormula(match[1]);
+  }
+
+  const withoutDisplay = withoutFences.replace(/\$\$[\s\S]+?\$\$/g, " ");
+  for (const match of withoutDisplay.matchAll(/(?:^|[^\\])\$([^\n$]+?)\$/g)) {
+    pushFormula(match[1]);
+  }
+
+  return formulas.slice(0, 25);
+}
+
+function stripMarkdownBody(markdown) {
+  const stripped = String(markdown || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => ` ${normalizeTex(tex)} `)
+    .replace(/(^|[^\\])\$([^\n$]+?)\$/g, (_, p, tex) => `${p} ${normalizeTex(tex)} `)
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^>\s?/gm, "")
+    .replace(/^\s*\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/gm, " ")
+    .replace(/\|/g, " ")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/[*_~]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return stripped.length > 2500 ? stripped.slice(0, 2500) : stripped;
+}
+
 function extractHeadings(markdown) {
   const slugger = new GithubSlugger();
   const lines = String(markdown || "").replace(/\r\n/g, "\n").split("\n");
@@ -105,6 +174,8 @@ async function generateSearchIndex() {
         level: String(data.level || trackMeta.level || "Core"),
         summary: String(data.summary || ""),
         headings: extractHeadings(content),
+        formulas: extractFormulas(content),
+        body: stripMarkdownBody(content),
       });
     }
   }

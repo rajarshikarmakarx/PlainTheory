@@ -25,26 +25,50 @@ function parseEnvContent(content) {
   return env;
 }
 
-export async function loadCmsConfig(rootDir) {
+export async function readCmsEnvMap(rootDir) {
   try {
     const raw = await readFile(getEnvFilePath(rootDir), "utf8");
-    const parsed = parseEnvContent(raw);
-    if (
-      parsed.CMS_USERNAME &&
-      parsed.CMS_PASSWORD_HASH &&
-      parsed.CMS_SESSION_SECRET
-    ) {
-      return {
-        configured: true,
-        username: parsed.CMS_USERNAME,
-        passwordHash: parsed.CMS_PASSWORD_HASH,
-        sessionSecret: parsed.CMS_SESSION_SECRET,
-      };
-    }
+    return parseEnvContent(raw);
   } catch (err) {
     if (err && err.code !== "ENOENT") {
       throw err;
     }
+    return {};
+  }
+}
+
+export async function updateCmsEnvValues(rootDir, updates) {
+  const current = await readCmsEnvMap(rootDir);
+  const next = { ...current };
+  for (const [k, v] of Object.entries(updates)) {
+    if (v === undefined || v === null || v === "") {
+      delete next[k];
+    } else {
+      next[k] = String(v).replace(/\r?\n/g, "").trim();
+    }
+  }
+  const lines = [
+    "# Local PlainTheory CMS credentials & optional Cloudflare R2 settings (do not commit)",
+    ...Object.entries(next).map(([k, v]) => `${k}=${v}`),
+    "",
+  ];
+  await writeFile(getEnvFilePath(rootDir), lines.join("\n"), { mode: 0o600 });
+  return next;
+}
+
+export async function loadCmsConfig(rootDir) {
+  const parsed = await readCmsEnvMap(rootDir);
+  if (
+    parsed.CMS_USERNAME &&
+    parsed.CMS_PASSWORD_HASH &&
+    parsed.CMS_SESSION_SECRET
+  ) {
+    return {
+      configured: true,
+      username: parsed.CMS_USERNAME,
+      passwordHash: parsed.CMS_PASSWORD_HASH,
+      sessionSecret: parsed.CMS_SESSION_SECRET,
+    };
   }
   return { configured: false };
 }
@@ -69,15 +93,11 @@ export function verifyPassword(password, storedHash) {
 export async function saveCmsConfig(rootDir, { username, password }) {
   const sessionSecret = randomBytes(32).toString("hex");
   const passwordHash = hashPassword(password);
-  const content = [
-    "# Local CSE Knowledge Base CMS credentials (auto-generated, do not commit)",
-    `CMS_USERNAME=${username}`,
-    `CMS_PASSWORD_HASH=${passwordHash}`,
-    `CMS_SESSION_SECRET=${sessionSecret}`,
-    "",
-  ].join("\n");
-
-  await writeFile(getEnvFilePath(rootDir), content, { mode: 0o600 });
+  await updateCmsEnvValues(rootDir, {
+    CMS_USERNAME: username,
+    CMS_PASSWORD_HASH: passwordHash,
+    CMS_SESSION_SECRET: sessionSecret,
+  });
   return {
     configured: true,
     username,

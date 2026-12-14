@@ -180,6 +180,10 @@
     @apply text-foreground underline underline-offset-4 decoration-border hover:decoration-foreground transition-colors;
   }
 
+  .prose img {
+    @apply mx-auto block my-6 max-h-[480px] w-auto max-w-full rounded-xl border border-border;
+  }
+
   .prose blockquote {
     @apply border-l-2 border-foreground/40! pl-4 not-italic bg-muted/40 p-4 rounded-r-lg my-6 text-foreground/85;
   }

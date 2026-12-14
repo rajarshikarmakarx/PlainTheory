@@ -17,8 +17,6 @@ Future Prospects & Roadmap
      components so long derivations can be expanded on demand.
 
 2. Search & Knowledge Graph
-   - Full-Text Body Search & Formula Tagging: Index stripped lesson body text
-     in `scripts/generate-search-index.mjs` with snippet highlighting in Cmd+K.
    - Prerequisite & Related Notes Graph: Optional `prerequisites` and `related`
      frontmatter links connecting concepts across tracks.
    - Per-Track & Per-Lesson OpenGraph Images: Static `opengraph-image.tsx`
@@ -26,9 +24,8 @@ Future Prospects & Roadmap
 
 3. Localhost CMS Studio (`cms/`)
    - Unsaved-Work Autosave & Media Browser: Local draft recovery in
-     `localStorage` plus a gallery picker for existing files in `public/media/`.
-   - Cloudflare R2 Upload Adapter: Replace local `public/media/` disk storage
-     in `POST /api/media` with S3/R2 bucket uploads when media scales.
+     `localStorage` plus a gallery picker for existing files in `public/media/`
+     or Cloudflare R2.
 
 4. Content & Deployment
    - Additional CSE Partitions: Computer Networks (`cn`), Database Management

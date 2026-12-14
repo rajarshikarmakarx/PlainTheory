@@ -33,13 +33,13 @@ For Cloudflare Pages:
 
 ## Localhost CMS Studio (`127.0.0.1:4000`)
 
-Write and preview partitioned `.md` / `.mdx` lessons with live **KaTeX math**, **Shiki dual-theme code blocks**, drag-and-drop image uploads (`public/media/<track>/<slug>/`), and safe Git publishing:
+Write and preview partitioned `.md` / `.mdx` lessons with live **KaTeX math**, **Mermaid diagrams**, **Shiki dual-theme code blocks**, drag-and-drop WebP image uploads (local `public/media/<track>/<slug>/` or **Cloudflare R2**), and safe Git publishing:
 
 ```bash
 npm run cms
 ```
 
-On first launch at [http://127.0.0.1:4000](http://127.0.0.1:4000), create your local username and password (hashed with `scrypt` and stored in gitignored `.cms.env`, mode `0600`).
+On first launch at [http://127.0.0.1:4000](http://127.0.0.1:4000), create your local username and password (hashed with `scrypt` and stored in gitignored `.cms.env`, mode `0600`). Click **Media: Local** in the top bar anytime to configure optional **Cloudflare R2** credentials (`R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_PUBLIC_URL`, `R2_PREFIX`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`).
 
 To reset your CMS credentials:
 

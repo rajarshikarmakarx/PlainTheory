@@ -57,6 +57,9 @@
           </div>
         </div>
         <div class="topbar-right">
+          <button id="storage-btn" class="btn btn-sm" type="button" title="Configure local vs Cloudflare R2 media storage">
+            Media: Local
+          </button>
           <button id="theme-toggle" class="btn btn-sm" type="button" title="Toggle theme">
             Theme
           </button>
@@ -324,6 +327,60 @@
           <button id="git-cancel-btn" class="btn" type="button">Cancel</button>
           <button id="git-confirm-btn" class="btn btn-primary" type="button">Commit &amp; Publish</button>
         </div>
+      </div>
+    </div>
+
+    <!-- Media Storage (Cloudflare R2) Modal -->
+    <div id="storage-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h2>Media Storage (Local / Cloudflare R2)</h2>
+        <p class="auth-sub" style="margin-bottom: 14px">
+          Saved locally in <code>.cms.env</code> (mode <code>0600</code>). Leave R2 fields blank or switch to Local to store under <code>public/media/</code>.
+        </p>
+        <form id="storage-form">
+          <div class="field">
+            <label for="r2-account-id">Cloudflare Account ID</label>
+            <input id="r2-account-id" class="input" type="text" placeholder="32-char hex account ID" />
+          </div>
+          <div class="inline-row" style="gap: 10px">
+            <div class="field" style="flex: 1">
+              <label for="r2-bucket">R2 Bucket Name</label>
+              <input id="r2-bucket" class="input" type="text" placeholder="plain-theory-public" />
+            </div>
+            <div class="field" style="flex: 1">
+              <label for="r2-prefix">Folder Prefix (optional)</label>
+              <input id="r2-prefix" class="input" type="text" placeholder="(blank for dedicated bucket)" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="r2-public-url">Custom Domain URL (enables Cloudflare CDN Caching)</label>
+            <input id="r2-public-url" class="input" type="url" placeholder="https://notes-media.yourdomain.com" />
+          </div>
+          <div class="field">
+            <label for="r2-cache-control">Cache-Control Header</label>
+            <input id="r2-cache-control" class="input" type="text" placeholder="public, max-age=31536000, immutable" />
+          </div>
+          <div class="field">
+            <label for="r2-access-key">R2 Access Key ID (scoped to plain-theory-public)</label>
+            <input id="r2-access-key" class="input" type="text" placeholder="Leave blank to keep existing key" />
+          </div>
+          <div class="field">
+            <label for="r2-secret-key">R2 Secret Access Key</label>
+            <input id="r2-secret-key" class="input" type="password" placeholder="Leave blank to keep existing secret" />
+          </div>
+          <p id="r2-cache-tip" class="auth-sub hidden" style="margin: 4px 0 8px; font-size: 12px; color: var(--warn)">
+            Note: <code>.r2.dev</code> URLs bypass Cloudflare CDN caching. Attach a Custom Domain in R2 for edge caching.
+          </p>
+          <p id="storage-error" class="error-msg hidden"></p>
+          <div class="modal-actions" style="justify-content: space-between">
+            <button id="storage-local-btn" class="btn btn-sm" type="button">Use Local</button>
+            <div class="inline-row">
+              <button id="storage-test-btn" class="btn btn-sm" type="button">Test Bucket</button>
+              <button id="storage-cancel-btn" class="btn" type="button">Cancel</button>
+              <button id="storage-save-btn" class="btn btn-primary" type="submit">Save R2</button>
+            </div>
+          </div>
+        </form>
       </div>
     </div>
 

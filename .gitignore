@@ -11,8 +11,12 @@ next-env.d.ts
 public/search-index.json
 public/vendor/
 
-# Local CMS Credentials
+# Local CMS & Environment Credentials
 .cms.env
+.env
+.env.*
+!.env.example
+!.cms.env.example
 
 # Misc
 .DS_Store

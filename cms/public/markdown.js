@@ -181,9 +181,22 @@ export function renderMarkdown(markdown) {
       const altMatch = block.match(/alt=["']([^"']*)["']/);
       if (srcMatch) {
         out.push(
-          `<figure class="md-media"><img src="${sanitizeUrl(srcMatch[1])}" alt="${escapeHtml(altMatch ? altMatch[1] : "")}" /></figure>`
+          `<figure class="md-media" style="text-align:center"><img src="${sanitizeUrl(srcMatch[1])}" alt="${escapeHtml(altMatch ? altMatch[1] : "")}" /></figure>`
         );
       }
+      continue;
+    }
+
+    // MDX <Center>...</Center> block support
+    if (/^\s*<Center>\s*$/i.test(line)) {
+      const innerLines = [];
+      i++;
+      while (i < lines.length && !/^\s*<\/Center>\s*$/i.test(lines[i])) {
+        innerLines.push(lines[i]);
+        i++;
+      }
+      if (i < lines.length) i++;
+      out.push(`<div style="text-align:center">${renderMarkdown(innerLines.join("\n"))}</div>`);
       continue;
     }
 

@@ -16,7 +16,7 @@ export function HomeSearchTrigger() {
       >
         <span className="flex items-center gap-2.5 truncate">
           <Search className="size-4 shrink-0" aria-hidden />
-          <span className="truncate">Search virtual memory, backpropagation, Big-O...</span>
+          <span className="truncate">Search virtual memory, EAT, Big-O, softmax...</span>
         </span>
         <kbd className="shrink-0 rounded-md border border-border bg-muted/60 px-2 py-0.5 font-mono text-[11px] text-foreground">
           ⌘K

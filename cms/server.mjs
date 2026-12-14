@@ -20,6 +20,7 @@ import {
   parseCookies,
   saveCmsConfig,
   SESSION_COOKIE_NAME,
+  updateCmsEnvValues,
   verifyPassword,
   verifySessionToken,
 } from "./lib/auth.mjs";
@@ -27,6 +28,15 @@ import {
   parseFrontmatterFile,
   serializeFrontmatterFile,
 } from "./lib/frontmatter.mjs";
+import {
+  DEFAULT_CACHE_CONTROL,
+  DEFAULT_R2_BUCKET,
+  headR2Bucket,
+  isR2DevPublicUrl,
+  loadR2Config,
+  maskSecret,
+  uploadBufferToR2,
+} from "./lib/r2.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -731,6 +741,93 @@ async function handleApi(req, res, url) {
     return;
   }
 
+  if (pathname === "/api/media/config" && req.method === "GET") {
+    const r2 = await loadR2Config(ROOT_DIR);
+    sendJson(res, 200, {
+      storage: r2.enabled ? "r2" : "local",
+      r2: {
+        enabled: r2.enabled,
+        accountId: r2.accountId,
+        bucket: r2.bucket || DEFAULT_R2_BUCKET,
+        publicUrl: r2.publicUrl,
+        prefix: r2.prefix,
+        cacheControl: r2.cacheControl || DEFAULT_CACHE_CONTROL,
+        isR2DevUrl: r2.isR2DevUrl,
+        accessKeyIdMasked: maskSecret(r2.accessKeyId),
+        hasSecretKey: Boolean(r2.secretAccessKey),
+      },
+    });
+    return;
+  }
+
+  if (pathname === "/api/media/config" && req.method === "PUT") {
+    const body = await readJsonBody(req);
+    const mode = body.storage === "local" ? "local" : "r2";
+    if (mode === "local") {
+      await updateCmsEnvValues(ROOT_DIR, {
+        R2_ACCOUNT_ID: "",
+        R2_BUCKET: "",
+        R2_ACCESS_KEY_ID: "",
+        R2_SECRET_ACCESS_KEY: "",
+        R2_PUBLIC_URL: "",
+        R2_PREFIX: "",
+        R2_CACHE_CONTROL: "",
+      });
+      sendJson(res, 200, { saved: true, storage: "local" });
+      return;
+    }
+
+    const current = await loadR2Config(ROOT_DIR);
+    const accountId = String(body.accountId ?? current.accountId ?? "").trim();
+    const bucket = String(body.bucket ?? current.bucket ?? DEFAULT_R2_BUCKET).trim() || DEFAULT_R2_BUCKET;
+    const publicUrl = String(body.publicUrl ?? current.publicUrl ?? "").trim().replace(/\/+$/, "");
+    const prefix = String(body.prefix ?? current.prefix ?? "").trim().replace(/^\/+|\/+$/g, "");
+    const cacheControl =
+      String(body.cacheControl ?? current.cacheControl ?? DEFAULT_CACHE_CONTROL).trim() ||
+      DEFAULT_CACHE_CONTROL;
+    const accessKeyId = String(body.accessKeyId || current.accessKeyId || "").trim();
+    const secretAccessKey = String(body.secretAccessKey || current.secretAccessKey || "").trim();
+
+    if (!accountId || !bucket || !publicUrl || !accessKeyId || !secretAccessKey) {
+      sendJson(res, 400, {
+        error: "Account ID, Bucket, Public URL, Access Key ID, and Secret Access Key are required for R2.",
+      });
+      return;
+    }
+
+    await updateCmsEnvValues(ROOT_DIR, {
+      R2_ACCOUNT_ID: accountId,
+      R2_BUCKET: bucket,
+      R2_PUBLIC_URL: publicUrl,
+      R2_PREFIX: prefix,
+      R2_CACHE_CONTROL: cacheControl,
+      R2_ACCESS_KEY_ID: accessKeyId,
+      R2_SECRET_ACCESS_KEY: secretAccessKey,
+    });
+    sendJson(res, 200, {
+      saved: true,
+      storage: "r2",
+      bucket,
+      isR2DevUrl: isR2DevPublicUrl(publicUrl),
+    });
+    return;
+  }
+
+  if (pathname === "/api/media/test" && req.method === "POST") {
+    const r2Config = await loadR2Config(ROOT_DIR);
+    if (!r2Config.enabled) {
+      sendJson(res, 400, { error: "Save R2 credentials before testing the connection." });
+      return;
+    }
+    const result = await headR2Bucket(r2Config);
+    sendJson(res, 200, {
+      ...result,
+      cacheControl: r2Config.cacheControl,
+      isR2DevUrl: r2Config.isR2DevUrl,
+    });
+    return;
+  }
+
   if (pathname === "/api/media" && req.method === "POST") {
     const body = await readJsonBody(req, 8 * 1024 * 1024);
     const dataUrl = String(body.dataUrl || "");
@@ -771,6 +868,34 @@ async function handleApi(req, res, url) {
         .replace(/[^a-z0-9-]+/g, "-")
         .replace(/^-+|-+$/g, "") || "image";
     const fileName = `${Date.now()}-${baseName}${optimizedResult.ext}`;
+    const outputMime = MIME_TYPES[optimizedResult.ext] || mime;
+    const r2Config = await loadR2Config(ROOT_DIR);
+
+    if (r2Config.enabled) {
+      const objectKey = [
+        r2Config.prefix,
+        trackFolder,
+        slugFolder,
+        fileName,
+      ]
+        .filter(Boolean)
+        .join("/");
+      const uploaded = await uploadBufferToR2(r2Config, {
+        buffer: optimizedResult.buffer,
+        objectKey,
+        contentType: outputMime,
+      });
+      sendJson(res, 201, {
+        url: uploaded.url,
+        key: uploaded.key,
+        filename: fileName,
+        bytes: uploaded.bytes,
+        storage: "r2",
+        optimized: optimizedResult.optimized || ext === ".webp",
+      });
+      return;
+    }
+
     const targetDir = resolveInside(
       SITE_PUBLIC_DIR,
       "media",
@@ -788,6 +913,7 @@ async function handleApi(req, res, url) {
       url: `/media/${trackFolder}/${slugFolder}/${fileName}`,
       filename: fileName,
       bytes: optimizedResult.buffer.length,
+      storage: "local",
       optimized: optimizedResult.optimized || ext === ".webp",
     });
     return;

@@ -27,6 +27,7 @@ const els = {
   authSubmit: document.getElementById("auth-submit"),
   studio: document.getElementById("studio"),
   saveStatus: document.getElementById("save-status"),
+  storageBtn: document.getElementById("storage-btn"),
   themeToggle: document.getElementById("theme-toggle"),
   deleteBtn: document.getElementById("delete-btn"),
   publishBtn: document.getElementById("publish-btn"),
@@ -92,6 +93,21 @@ const els = {
   gitError: document.getElementById("git-error"),
   gitCancelBtn: document.getElementById("git-cancel-btn"),
   gitConfirmBtn: document.getElementById("git-confirm-btn"),
+  storageModal: document.getElementById("storage-modal"),
+  storageForm: document.getElementById("storage-form"),
+  r2AccountId: document.getElementById("r2-account-id"),
+  r2Bucket: document.getElementById("r2-bucket"),
+  r2Prefix: document.getElementById("r2-prefix"),
+  r2PublicUrl: document.getElementById("r2-public-url"),
+  r2CacheControl: document.getElementById("r2-cache-control"),
+  r2AccessKey: document.getElementById("r2-access-key"),
+  r2SecretKey: document.getElementById("r2-secret-key"),
+  r2CacheTip: document.getElementById("r2-cache-tip"),
+  storageError: document.getElementById("storage-error"),
+  storageLocalBtn: document.getElementById("storage-local-btn"),
+  storageTestBtn: document.getElementById("storage-test-btn"),
+  storageCancelBtn: document.getElementById("storage-cancel-btn"),
+  storageSaveBtn: document.getElementById("storage-save-btn"),
   toast: document.getElementById("toast"),
 };
 
@@ -822,6 +838,107 @@ async function submitTrackForm(e) {
   }
 }
 
+async function refreshStorageStatus() {
+  try {
+    const info = await api("/api/media/config");
+    const isR2 = info.storage === "r2";
+    els.storageBtn.textContent = isR2
+      ? `Media: R2 (${info.r2.bucket})`
+      : "Media: Local";
+  } catch {
+    els.storageBtn.textContent = "Media: Local";
+  }
+}
+
+async function openStorageModal() {
+  els.storageError.classList.add("hidden");
+  els.storageModal.classList.remove("hidden");
+  try {
+    const info = await api("/api/media/config");
+    els.r2AccountId.value = info.r2.accountId || "";
+    els.r2Bucket.value = info.r2.bucket || "plain-theory-public";
+    els.r2Prefix.value = info.r2.prefix || "";
+    els.r2PublicUrl.value = info.r2.publicUrl || "";
+    els.r2CacheControl.value =
+      info.r2.cacheControl || "public, max-age=31536000, immutable";
+    els.r2CacheTip.classList.toggle("hidden", !info.r2.isR2DevUrl);
+    els.r2AccessKey.value = "";
+    els.r2SecretKey.value = "";
+    els.r2AccessKey.placeholder = info.r2.accessKeyIdMasked
+      ? `Current: ${info.r2.accessKeyIdMasked} (leave blank to keep)`
+      : "R2 Access Key ID";
+    els.r2SecretKey.placeholder = info.r2.hasSecretKey
+      ? "Saved (leave blank to keep)"
+      : "R2 Secret Access Key";
+  } catch (err) {
+    els.storageError.textContent = err.message;
+    els.storageError.classList.remove("hidden");
+  }
+}
+
+async function saveR2Config(e) {
+  e.preventDefault();
+  els.storageError.classList.add("hidden");
+  els.storageSaveBtn.disabled = true;
+  try {
+    const res = await api("/api/media/config", {
+      method: "PUT",
+      body: JSON.stringify({
+        storage: "r2",
+        accountId: els.r2AccountId.value.trim(),
+        bucket: els.r2Bucket.value.trim() || "plain-theory-public",
+        prefix: els.r2Prefix.value.trim(),
+        publicUrl: els.r2PublicUrl.value.trim(),
+        cacheControl: els.r2CacheControl.value.trim(),
+        accessKeyId: els.r2AccessKey.value.trim(),
+        secretAccessKey: els.r2SecretKey.value.trim(),
+      }),
+    });
+    els.storageModal.classList.add("hidden");
+    await refreshStorageStatus();
+    showToast(
+      res.isR2DevUrl
+        ? `R2 (${res.bucket}) saved — attach a Custom Domain for CDN caching`
+        : `Cloudflare R2 (${res.bucket}) enabled!`
+    );
+  } catch (err) {
+    els.storageError.textContent = err.message;
+    els.storageError.classList.remove("hidden");
+  } finally {
+    els.storageSaveBtn.disabled = false;
+  }
+}
+
+async function testR2Connection() {
+  els.storageError.classList.add("hidden");
+  els.storageTestBtn.disabled = true;
+  try {
+    const res = await api("/api/media/test", { method: "POST" });
+    showToast(`Bucket "${res.bucket}" reachable (Cache: ${res.cacheControl})`);
+  } catch (err) {
+    els.storageError.textContent = err.message;
+    els.storageError.classList.remove("hidden");
+  } finally {
+    els.storageTestBtn.disabled = false;
+  }
+}
+
+async function switchToLocalStorage() {
+  els.storageError.classList.add("hidden");
+  try {
+    await api("/api/media/config", {
+      method: "PUT",
+      body: JSON.stringify({ storage: "local" }),
+    });
+    els.storageModal.classList.add("hidden");
+    await refreshStorageStatus();
+    showToast("Switched media storage to local public/media/");
+  } catch (err) {
+    els.storageError.textContent = err.message;
+    els.storageError.classList.remove("hidden");
+  }
+}
+
 async function openPublishModal() {
   els.gitError.classList.add("hidden");
   els.gitFiles.textContent = "Checking git status...";
@@ -896,7 +1013,7 @@ async function initAuth() {
 
   els.authScreen.classList.add("hidden");
   els.studio.classList.remove("hidden");
-  await refreshWorkspace();
+  await Promise.all([refreshWorkspace(), refreshStorageStatus()]);
 }
 
 // Theme initialization
@@ -1105,6 +1222,15 @@ els.deleteBtn.addEventListener("click", deleteCurrentPost);
 els.publishBtn.addEventListener("click", openPublishModal);
 els.gitCancelBtn.addEventListener("click", () => els.publishModal.classList.add("hidden"));
 els.gitConfirmBtn.addEventListener("click", confirmPublish);
+els.storageBtn.addEventListener("click", openStorageModal);
+els.storageTestBtn.addEventListener("click", testR2Connection);
+els.storageCancelBtn.addEventListener("click", () => els.storageModal.classList.add("hidden"));
+els.storageLocalBtn.addEventListener("click", switchToLocalStorage);
+els.storageForm.addEventListener("submit", saveR2Config);
+els.r2PublicUrl.addEventListener("input", () => {
+  const val = els.r2PublicUrl.value.trim();
+  els.r2CacheTip.classList.toggle("hidden", !val.includes(".r2.dev"));
+});
 
 window.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {

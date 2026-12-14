@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { CornerDownLeft, FileText, Hash, Search, X } from "lucide-react";
+import { CornerDownLeft, FileText, Hash, Search, Sigma, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface SearchHeading {
@@ -22,6 +22,8 @@ interface SearchItem {
   level: string;
   summary: string;
   headings: SearchHeading[];
+  formulas?: string[];
+  body?: string;
 }
 
 interface SearchTrack {
@@ -41,7 +43,49 @@ interface SearchResult {
   subtitle: string;
   url: string;
   trackTitle: string;
-  isHeading: boolean;
+  kind: "lesson" | "heading" | "formula";
+  formulaTag?: string;
+}
+
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function HighlightText({ text, query }: { text: string; query: string }) {
+  const q = query.trim();
+  if (!q) return <>{text}</>;
+
+  const regex = new RegExp(`(${escapeRegExp(q)})`, "gi");
+  const parts = text.split(regex);
+
+  return (
+    <>
+      {parts.map((part, idx) =>
+        part.toLowerCase() === q.toLowerCase() ? (
+          <mark
+            key={idx}
+            className="rounded-xs bg-amber-500/25 px-0.5 text-foreground font-medium"
+          >
+            {part}
+          </mark>
+        ) : (
+          <Fragment key={idx}>{part}</Fragment>
+        )
+      )}
+    </>
+  );
+}
+
+function buildBodySnippet(body: string, query: string): string {
+  const lowerBody = body.toLowerCase();
+  const idx = lowerBody.indexOf(query.toLowerCase());
+  if (idx === -1) return body.slice(0, 120);
+
+  const start = Math.max(0, idx - 42);
+  const end = Math.min(body.length, idx + query.length + 78);
+  const prefix = start > 0 ? "..." : "";
+  const suffix = end < body.length ? "..." : "";
+  return `${prefix}${body.slice(start, end).trim()}${suffix}`;
 }
 
 export function SearchCommand({
@@ -108,27 +152,44 @@ export function SearchCommand({
         subtitle: `${item.module} · ${item.summary}`,
         url: item.url,
         trackTitle: item.trackTitle,
-        isHeading: false,
+        kind: "lesson",
+        formulaTag: item.formulas?.[0],
       }));
     }
 
     const out: SearchResult[] = [];
 
     for (const item of scoped) {
-      const lessonMatch =
+      const metaMatch =
         item.title.toLowerCase().includes(q) ||
         item.summary.toLowerCase().includes(q) ||
         item.module.toLowerCase().includes(q) ||
         item.trackTitle.toLowerCase().includes(q);
 
-      if (lessonMatch) {
+      const matchedFormula = item.formulas?.find((f) =>
+        f.toLowerCase().includes(q)
+      );
+      const bodyMatch = Boolean(item.body?.toLowerCase().includes(q));
+
+      if (metaMatch || matchedFormula || bodyMatch) {
+        let subtitle = `${item.module} · ${item.summary}`;
+        let kind: SearchResult["kind"] = "lesson";
+
+        if (!metaMatch && matchedFormula) {
+          subtitle = `Formula: ${matchedFormula}`;
+          kind = "formula";
+        } else if (!metaMatch && bodyMatch && item.body) {
+          subtitle = buildBodySnippet(item.body, q);
+        }
+
         out.push({
           key: item.id,
           title: item.title,
-          subtitle: `${item.module} · ${item.summary}`,
+          subtitle,
           url: item.url,
           trackTitle: item.trackTitle,
-          isHeading: false,
+          kind,
+          formulaTag: matchedFormula ?? item.formulas?.[0],
         });
       }
 
@@ -140,13 +201,13 @@ export function SearchCommand({
             subtitle: `Section in ${item.title}`,
             url: `${item.url}#${h.id}`,
             trackTitle: item.trackTitle,
-            isHeading: true,
+            kind: "heading",
           });
         }
       }
     }
 
-    return out.slice(0, 16);
+    return out.slice(0, 18);
   }, [index, query, trackFilter, currentTrackSlug]);
 
   const safeActiveIdx = results.length === 0 ? 0 : Math.min(activeIdx, results.length - 1);
@@ -195,7 +256,7 @@ export function SearchCommand({
                 navigateTo(results[safeActiveIdx].url);
               }
             }}
-            placeholder="Search lessons, topics, or section headings..."
+            placeholder="Search lessons, headings, body text, or formulas..."
             className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
           />
           <button
@@ -244,7 +305,7 @@ export function SearchCommand({
           </div>
         )}
 
-        <div className="max-h-[360px] overflow-y-auto p-2">
+        <div className="max-h-[380px] overflow-y-auto p-2">
           {!index && (
             <div className="py-8 text-center text-xs text-muted-foreground">
               Loading search index...
@@ -252,7 +313,7 @@ export function SearchCommand({
           )}
           {index && results.length === 0 && (
             <div className="py-8 text-center text-sm text-muted-foreground">
-              No matching lessons or headings found.
+              No matching lessons, snippets, or formulas found.
             </div>
           )}
           {results.map((item, idx) => (
@@ -266,21 +327,33 @@ export function SearchCommand({
                 idx === safeActiveIdx ? "bg-accent text-foreground" : "text-foreground/90"
               )}
             >
-              {item.isHeading ? (
+              {item.kind === "heading" ? (
                 <Hash className="size-4 text-muted-foreground mt-0.5 shrink-0" />
+              ) : item.kind === "formula" ? (
+                <Sigma className="size-4 text-muted-foreground mt-0.5 shrink-0" />
               ) : (
                 <FileText className="size-4 text-muted-foreground mt-0.5 shrink-0" />
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium truncate">{item.title}</span>
+                  <span className="text-sm font-medium truncate">
+                    <HighlightText text={item.title} query={query} />
+                  </span>
                   <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded border border-border text-muted-foreground">
                     {item.trackTitle}
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground truncate mt-0.5">
-                  {item.subtitle}
+                  <HighlightText text={item.subtitle} query={query} />
                 </p>
+                {item.formulaTag && query.trim() && item.kind !== "formula" && item.formulaTag.toLowerCase().includes(query.trim().toLowerCase()) && (
+                  <p className="mt-1 inline-flex items-center gap-1 rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground max-w-full truncate">
+                    <Sigma className="size-2.5 shrink-0" aria-hidden />
+                    <span className="truncate">
+                      <HighlightText text={item.formulaTag} query={query} />
+                    </span>
+                  </p>
+                )}
               </div>
               {idx === safeActiveIdx && (
                 <CornerDownLeft className="size-3.5 text-muted-foreground mt-1 shrink-0" />
