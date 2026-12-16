@@ -1,0 +1,70 @@
+---
+title: "Encoding Categorical Data | Ordinal Encoding | Label Encoding"
+module: "Feature Engineering"
+order: 4
+level: "Foundational"
+publishedAt: "2026-12-16"
+updatedAt: "2026-12-16"
+summary: "Categorical encoding converts non-numerical data into numerical values for ML algorithms. - Ordinal Encoding: Assigns numbers based on the natural order of categories (e.g., Low = 1, Medium = 2, High = 3). - Label Encoding: Assigns a unique integer to each category without implying any inherent order."
+draft: true
+---
+Data is majorly of two types, numerical and categorical data. Numerical data consists of fields like age, weight, height, salary and so on while categorical data consists of fields like gender, nationality, state, engineering branch etc. 
+
+Now, categorical data is also divided into two types: 
+
+## Nominal categorical data
+
+These is a type of data where there is no relation in between the fields. For example, state as you cannot say that State A > State B and so on. Another example for nominal categorical data is engineering branch, as no branch is greater than the other. To encode nominal categorical data into numbers, a technique called **One Hot Encoding** is used. 
+
+## Ordinal categorical data
+
+This is a type of data where there is some relation in between the fields. Some examples of Ordinal categorical data are, **grades in high school**, where a grade like O (91-100) is certainly greater than other grades like E (81-90) or A (71-80). Another example can be the **education qualification** of someone. Certainly a PHD. should be rated than Masters or UG (or according to the requirements. To encode Ordinal categorical data, techniques like **Ordinal encoding** or **label encoding** is used. 
+
+If the output target variable is categorical, as in email spam classifier, etc. in such cases label encoding is used. Label encoding is same as Ordinal encoding, but it has a separate class in Scikitlearn for encoding the output column data.  
+
+### Ordinal encoding
+
+Suppose I have a categorical column, my  first job would be to to check the type of categorical data it is, and then apply encoding accordingly. Now suppose if I have a column called Education with various fields like HS, UG, PG and PHD, it is obviously an ordinal dataset, because there is an ordering of PHD>PG>UG>HS. Now to encode this data, just specify, that PHD will get the highest value 3, PG will get 2, UG will get 1 and HS is getting 0 as its code.  Thus the whole categorical column is transformed into numerical values. 
+
+#### Example:
+
+If i have three categorical columns, the last one i.e. purchased being the output variable like this
+
+![image.png](Encoding%20Categorical%20Data%20Ordinal%20Encoding%20Label%20E/image.png)
+
+All three are ordinal categorical variables because all three fields have relations among themselves. Thus, Ordinal encoder will be used for the first two columns and label encoder will be used for the purchased column.  And as always, before any transformation we always do a train-test split. 
+
+Now, my X_train and y_train looks something like:
+
+![image.png](Encoding%20Categorical%20Data%20Ordinal%20Encoding%20Label%20E/image%201.png)
+
+![image.png](Encoding%20Categorical%20Data%20Ordinal%20Encoding%20Label%20E/image%202.png)
+
+So now i bring in the **OrdinalEncoder** class from **sklearn.preprocessing** module and then create an object of it and pass in our categories, as a list of list, for two columns, review and Education, we pass in two lists inside a parent list. And the order of our categories determine the ranking of them. The code is: 
+
+```python
+from sklearn.preprocessing import OrdinalEncoder
+oe = OrdinalEncoder(categories=[['Poor', 'Average', 'Good'],['School', 'UG', 'PG']])
+oe.fit(X_train)
+X_train  = oe.transform(X_train)
+X_test = oe.transform(X_test)
+
+## for our target column  - label encoding
+from sklearn.preprocessing import LabelEncoder
+le = LabelEncoder()
+le.fit(y_train)
+y_train = le.transform(y_train)
+y_test = le.test(y_test)
+```
+
+Notice here that, for OrdinalEncoder we passed in categories in such a specific order that, in reviews feature, ‘Poor’ is encoded and assigned the lowest value, Average is better than that and Good is the assigned the highest  value. Same for School, UG and PG. Now the X_train results that we get are:
+
+![image.png](Encoding%20Categorical%20Data%20Ordinal%20Encoding%20Label%20E/image%203.png)
+
+Notice something, in our X_train originally, the first row had, [Average, PG], now it has been encoded into [1,2]. Thus, we can say that, Poor has been encoded as 0, Average as 1 and Good as 2. While School has been encoded as 0, UG as 1 and PG as 2.  Lets now look into our Y_train, which  has been LabelEncoder:
+
+![image.png](Encoding%20Categorical%20Data%20Ordinal%20Encoding%20Label%20E/image%204.png)
+
+We can clearly see that Yes has been encoded into 1 and No has been encoded into 0. For label encoding we don't have to provide any categories, it classifies and encodes automatically.
+
+So, that’s it for Ordinal Categorical encodings, in my next class I am going to learn about One Hot Encoding for Nominal Categorical data.
