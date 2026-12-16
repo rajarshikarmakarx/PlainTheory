@@ -4,7 +4,7 @@ module: "Feature Engineering"
 order: 1
 level: "Foundational"
 publishedAt: "2026-12-14"
-updatedAt: "2026-12-14"
+updatedAt: "2026-12-16"
 summary: "Feature engineering is the process of using domain knowledge to extract features from raw data. These features can be used to improve the performance of machine learning algorithms."
 ---
 Feature engineering is the process of using domain knowledge to extract features from raw data. These features can be used to improve the performance of machine learning algorithms. 
@@ -35,7 +35,8 @@ Missing values is a big issue, because libraries like Scikitlearn dont accept mi
 
 ### Handling categorical values
 
-![image 1](/media/os/feature-engineering/1797257833819-image-1.webp)
+
+![image 1](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-engineering/1797432675878-image-1.webp)
 
 Libraries like Scikitlearn only accept numerical values, thus categorical values must be encoded into numerical forms using various methods. 
 
@@ -44,7 +45,8 @@ Libraries like Scikitlearn only accept numerical values, thus categorical values
 There are certain algorithms which get impacted alot if there are too many outliers in the data. So its our duty to detect and  remove the outliers before giving the data to the algorithm. 
 
 ### Feature Scaling
-![image 2](/media/os/feature-engineering/1797257874969-image-2.webp)
+
+![image 2](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-engineering/1797432692131-image-2.webp)
 
 At times the scale of the input columns, suppose the scales of (Age, Salary) here are quite different. Thus in algorithms where you have to find the euclidiean distance between two points, like in  KNN using the $\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}$
  formula, the Salary factor dominates the prediction more than the age factor . To avoid this, you generally scale all the columns between small ranges like -1 to 1 using various techniques like Minmax scaling, standardization, normalization, etc.  
@@ -54,7 +56,8 @@ At times the scale of the input columns, suppose the scales of (Age, Salary) her
 Feature construction is the process of creating a totally new column in the dataframe based on your domain knowledge, the database, the requirements and constraints. It is generally a very intuition based thing. For example, in the Titanic dataset there columns showing the Sibling/Spouse or Parent/Child travelling like, 
 
 
-![image 3](/media/os/feature-engineering/1797257924160-image-3.webp)
+![image 3](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-engineering/1797432711994-image-3.webp)
+
 
 So here, maybe we can add the values in the SibSp and Parch columns into a new column Family and then assign them a category, like,  0 - Alone, 1-4 - Small and  4< Large, this way we reduce the clutter to a single column, making it easy for our algorithm to work upon and train the model on our data. 
 
