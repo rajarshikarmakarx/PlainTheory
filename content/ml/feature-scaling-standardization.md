@@ -4,7 +4,7 @@ module: "Feature Engineering"
 order: 2
 level: "Core"
 publishedAt: "2026-12-14"
-updatedAt: "2026-12-14"
+updatedAt: "2026-12-16"
 summary: "The process of scaling and standardize all the independent features present in the data into small fixed range like -1 to 1 using various algorithms and techniques to prevent more dependency of the model on one particular feature is called feature scaling.  Standardization is mean centering + scaling by a factor of its mean deviation."
 ---
 The process of scaling and standardize all the independent features present in the data into small fixed range like -1 to 1 using various algorithms and techniques like minmax scaling, standardization and normalization to prevent more dependency of the model on one particular feature is called feature scaling. Today we are going to learn about the most important technique in feature scaling which is the Standardization technique. 
@@ -37,7 +37,8 @@ $$
 Where $x_i$ is the elements of the column we want to standardize, $\bar{X}$ is the mean of all the values in the column and $\sigma$ is the standard deviation of all the values in the column. 
 
 
-![image](/media/os/feature-scaling-standardization/1797258346471-image.webp)
+
+![image](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-scaling-standardization/1797432844597-image.webp)
 
 The speciality of this standardized scores are that, the mean $(\mu)$ of this new standardized column will be always equal to zero and the standard deviation $(\sigma)$  of this new column will always be equal to one. 
 
@@ -46,11 +47,13 @@ The geometric intuition behind this is something like this,
 If we plot the columns (Age, Salary) on a graph, along with their means, we will get something like this:
 
 
-![image 1](/media/os/feature-scaling-standardization/1797258398334-image-1.webp)
+
+![image 1](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-scaling-standardization/1797432877512-image-1.webp)
 
 where the red cross symbolizes the mean point of the data. And after z-score normalization it looks something like this:
 
-![image 2](/media/os/feature-scaling-standardization/1797258428812-image-2.webp)
+
+![image 2](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-scaling-standardization/1797432892568-image-2.webp)
 
 Thus, the mean has shifted to the origin (0,0).
 
@@ -87,18 +90,22 @@ X_test_scaled = scaler.transform(X_test)
 
 Notice something, we learn from only the X_train or the training dataset but scale both the X_train and the X_test  or the testing dataset. Now check the following scatter plot showing the mean centering effect on our data before and after,
 
-![image 3](/media/os/feature-scaling-standardization/1797258510661-image-3.webp)
+
+![image 3](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-scaling-standardization/1797432919666-image-3.webp)
 
 Also, if we plot the probability density graph for the age and estimated salary, you will find that the  plot before scaling was totally incomparable and uneasy to see and operate on, while the plot after scaling is very much what we need to see 
 
 
-![image 4](/media/os/feature-scaling-standardization/1797258532725-image-4.webp)
+
+![image 4](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-scaling-standardization/1797432935298-image-4.webp)
 
 In the same way, if you look at the following distribution plot, you will find that both the plots have the same shape, only change is their scales. 
 
-![image 5](/media/os/feature-scaling-standardization/1797258558649-image-5.webp)
 
-![image 6](/media/os/feature-scaling-standardization/1797258564666-image-6.webp)
+![image 5](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-scaling-standardization/1797432942405-image-5.webp)
+
+
+![image 6](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-scaling-standardization/1797432950729-image-6.webp)
 
 ## Why is scaling  important?
 
@@ -113,11 +120,13 @@ df = pd.concat([df, pd.DataFrame({'Age':[5,90,95],'EstimatedSalary':[1000,250000
 plt.scatter(df['Age'], df['EstimatedSalary'])dplt.scatter(df['Age'], df['EstimatedSalary'])
 ```
 
-![image 7](/media/os/feature-scaling-standardization/1797258609972-image-7.webp)
+
+![image 7](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-scaling-standardization/1797432966709-image-7.webp)
 
 We can clearly see the three outliers we added here, now we again do the usual steps of remaking the train-test split and then scaling the data using StandardScaler, and then we plot a scatter of before scaling and after training, 
 
-![image 8](/media/os/feature-scaling-standardization/1797258636267-image-8.webp)
+
+![image 8](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-scaling-standardization/1797432977943-image-8.webp)
 
 From this we can clearly see that, scaling has no direct effect on the outliers, so it is very **necessary to handle them explicitly**. 
 
