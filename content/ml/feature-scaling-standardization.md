@@ -2,7 +2,7 @@
 title: "Feature Scaling  - Standardization"
 module: "Feature Engineering"
 order: 2
-level: "Core"
+level: "Foundational"
 publishedAt: "2026-12-14"
 updatedAt: "2026-12-16"
 summary: "The process of scaling and standardize all the independent features present in the data into small fixed range like -1 to 1 using various algorithms and techniques to prevent more dependency of the model on one particular feature is called feature scaling.  Standardization is mean centering + scaling by a factor of its mean deviation."
