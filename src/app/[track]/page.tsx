@@ -1,17 +1,16 @@
-/* eslint-disable @next/next/no-img-element */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, ChevronLeft, Clock } from "lucide-react";
-import { TrackIcon } from "@/components/track-icon";
-import { Badge } from "@/components/ui/badge";
+import { ArrowRight, ChevronLeft } from "lucide-react";
+import { TrackIllustration } from "@/components/track-illustration";
 import {
   getLessonsForTrack,
   getTrackBySlug,
+  getTracks,
   getTrackStaticParams,
   groupLessonsByModule,
 } from "@/lib/kb";
 import { SITE } from "@/lib/site";
-import { formatDate } from "@/lib/utils";
+import { cn, formatShortDate } from "@/lib/utils";
 
 export async function generateStaticParams() {
   return getTrackStaticParams();
@@ -41,6 +40,18 @@ export async function generateMetadata({
   };
 }
 
+function extractPlannedTopics(summary: string): string[] {
+  const cleaned = summary
+    .replace(/\.$/, "")
+    .replace(/\s+from\s+hardware\s+traps\s+up$/i, "")
+    .replace(/,\s*and\s+/i, ", ");
+  return cleaned
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map((item) => item.charAt(0).toUpperCase() + item.slice(1));
+}
+
 export default async function TrackSyllabusPage({
   params,
 }: {
@@ -51,7 +62,7 @@ export default async function TrackSyllabusPage({
 
   if (!track) {
     return (
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-14">
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-14">
         <Link
           href="/"
           className="text-xs text-muted-foreground hover:text-foreground border border-border rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1 mb-6"
@@ -59,7 +70,7 @@ export default async function TrackSyllabusPage({
           <ChevronLeft className="size-3.5" />
           Back to Knowledge Base
         </Link>
-        <div className="rounded-xl border border-border bg-card/50 p-10 text-center text-muted-foreground">
+        <div className="rounded-2xl border border-border bg-card/60 p-10 text-center text-muted-foreground">
           Partition not found.
         </div>
       </div>
@@ -69,136 +80,237 @@ export default async function TrackSyllabusPage({
   const lessons = getLessonsForTrack(track.slug);
   const moduleGroups = groupLessonsByModule(lessons);
   const totalMinutes = lessons.reduce((acc, l) => acc + l.readingMinutes, 0);
+  const hasLessons = lessons.length > 0;
+
+  const fallbackActiveTrack = getTracks().find(
+    (t) => t.slug !== track.slug && getLessonsForTrack(t.slug).length > 0
+  );
+  const fallbackLessonCount = fallbackActiveTrack
+    ? getLessonsForTrack(fallbackActiveTrack.slug).length
+    : 0;
+  const plannedTopics = extractPlannedTopics(track.summary);
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
-      <div>
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground mb-6">
+    <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10">
+      {/* Breadcrumb + Track Hero */}
+      <div className="space-y-6">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-2 text-xs text-muted-foreground"
+        >
           <Link href="/" className="hover:text-foreground transition-colors">
             Home
           </Link>
-          <span>/</span>
+          <span aria-hidden>/</span>
           <span className="text-foreground font-medium">{track.title}</span>
         </nav>
 
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex size-10 items-center justify-center rounded-xl border border-border bg-card">
-              <TrackIcon name={track.icon} className="size-5" />
-            </span>
-            <Badge variant="outline" className="font-mono text-xs">
-              {String(track.order).padStart(2, "0")} · {track.level}
-            </Badge>
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8 items-center">
+          <div className="space-y-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-lime-muted">
+              {String(track.order).padStart(2, "0")} / {track.level}
+            </p>
+
+            <h1 className="text-4xl sm:text-[46px] font-semibold tracking-[-0.03em] leading-[1.08] text-foreground">
+              {track.title}
+            </h1>
+
+            <p className="text-base text-muted-foreground leading-relaxed max-w-2xl">
+              {track.summary}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {hasLessons ? (
+                <>
+                  <span className="inline-flex items-center rounded-md border border-olive-border bg-olive-pill px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-accent-lime tabular-nums">
+                    {lessons.length}{" "}
+                    {lessons.length === 1 ? "Lesson" : "Lessons"}
+                  </span>
+                  <span className="inline-flex items-center rounded-md border border-border bg-card px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground tabular-nums">
+                    {totalMinutes} Min Total
+                  </span>
+                </>
+              ) : (
+                <span className="inline-flex items-center rounded-md border border-border bg-card px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+                  Coming Soon
+                </span>
+              )}
+            </div>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground">
-            {track.title}
-          </h1>
-
-          <p className="text-base text-muted-foreground leading-relaxed max-w-2xl">
-            {track.summary}
-          </p>
-
-          <div className="flex items-center gap-4 text-xs font-mono text-muted-foreground pt-1">
-            <span>{lessons.length} {lessons.length === 1 ? "lesson" : "lessons"}</span>
-            <span>·</span>
-            <span className="inline-flex items-center gap-1">
-              <Clock className="size-3.5" aria-hidden />
-              {totalMinutes} min total reading
-            </span>
+          <div className="rounded-2xl border border-border bg-panel-inset bg-dot-grid h-44 sm:h-48 flex items-center justify-center p-6">
+            <TrackIllustration
+              slug={track.slug}
+              active={hasLessons}
+              className="max-w-[260px]"
+            />
           </div>
         </div>
       </div>
 
-      <div className="flex w-full items-center">
-        <div
-          className="flex-1 h-px bg-border"
-          style={{
-            maskImage:
-              "linear-gradient(90deg, transparent, black 8%, black 92%, transparent)",
-            WebkitMaskImage:
-              "linear-gradient(90deg, transparent, black 8%, black 92%, transparent)",
-          }}
-        />
-      </div>
+      {/* Hairline Divider */}
+      <div className="h-px w-full bg-border" />
 
+      {/* Main Grid */}
       {moduleGroups.length === 0 ? (
-        <div className="rounded-xl border border-border bg-card/50 p-10 text-center text-sm text-muted-foreground">
-          Coming soon!
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_290px] gap-6 sm:gap-8 items-start">
+          <div className="rounded-2xl border border-border bg-card/85 p-6 sm:p-7 space-y-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-lime-muted">
+              Publication Status
+            </p>
+            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+              {track.title} notes are on the way.
+            </h2>
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-xl">
+              No lessons are published in this subject yet.
+              {fallbackActiveTrack && (
+                <>
+                  {" "}
+                  In the meantime, start with the{" "}
+                  {fallbackLessonCount === 2
+                    ? "two available"
+                    : `${fallbackLessonCount} available`}{" "}
+                  {fallbackActiveTrack.title} notes.
+                </>
+              )}
+            </p>
+            {fallbackActiveTrack && (
+              <div className="pt-1">
+                <Link
+                  href={`/${fallbackActiveTrack.slug}`}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-lime hover:underline underline-offset-4"
+                >
+                  <span>Browse {fallbackActiveTrack.title}</span>
+                  <ArrowRight className="size-3.5" aria-hidden />
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <aside className="rounded-2xl border border-border bg-card/85 p-6 space-y-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-lime-muted">
+              On the Roadmap
+            </p>
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              Planned topics
+            </h2>
+            <ul className="space-y-2.5 text-sm text-muted-foreground">
+              {plannedTopics.map((topic) => (
+                <li key={topic}>{topic}</li>
+              ))}
+            </ul>
+          </aside>
         </div>
       ) : (
-        <div className="space-y-10">
-          {moduleGroups.map((group, groupIdx) => (
-            <section key={group.module} className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground font-mono">
-                  Module {String(groupIdx + 1).padStart(2, "0")} · {group.module}
-                </h2>
-                <span className="text-xs font-mono text-muted-foreground">
-                  {group.lessons.length} {group.lessons.length === 1 ? "note" : "notes"}
-                </span>
-              </div>
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_290px] gap-8 items-start">
+          <div className="space-y-10">
+            {moduleGroups.map((group, groupIdx) => (
+              <section key={group.module} className="space-y-4">
+                <div className="flex items-end justify-between gap-4">
+                  <div className="space-y-1">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-lime-muted">
+                      Module {String(groupIdx + 1).padStart(2, "0")}
+                    </p>
+                    <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+                      {group.module}
+                    </h2>
+                  </div>
+                  <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground tabular-nums">
+                    {String(group.lessons.length).padStart(2, "0")}{" "}
+                    {group.lessons.length === 1 ? "Note" : "Notes"}
+                  </span>
+                </div>
 
-              <div className="space-y-3">
-                {group.lessons.map((lesson) => (
-                  <Link
-                    key={lesson.slug}
-                    href={`/${track.slug}/${lesson.slug}`}
-                    className="group flex flex-col sm:flex-row gap-4 rounded-xl border border-border bg-card/50 p-4 sm:p-5 hover:ring-2 hover:ring-muted transition-all duration-200"
-                  >
-                    {lesson.image && (
-                      <div className="sm:w-40 h-28 shrink-0 rounded-lg overflow-hidden border border-border bg-muted">
-                        <img
-                          src={lesson.image}
-                          alt={lesson.title}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-full w-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-300"
-                        />
-                      </div>
-                    )}
+                <div className="rounded-2xl border border-border overflow-hidden divide-y divide-border">
+                  {group.lessons.map((lesson, lessonIdx) => {
+                    const isFeaturedFirst = groupIdx === 0 && lessonIdx === 0;
 
-                    <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
-                      <div>
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="font-mono text-xs text-muted-foreground tabular-nums shrink-0">
-                              {String(lesson.order).padStart(2, "0")}
-                            </span>
-                            <h3 className="text-base font-semibold tracking-tight text-foreground truncate">
+                    return (
+                      <Link
+                        key={lesson.slug}
+                        href={`/${track.slug}/${lesson.slug}`}
+                        className={cn(
+                          "group flex items-start gap-4 p-5 sm:p-6 transition-colors",
+                          isFeaturedFirst
+                            ? "bg-olive-surface/75 hover:bg-olive-surface"
+                            : "bg-card/85 hover:bg-muted/40"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "inline-flex size-8 shrink-0 items-center justify-center rounded-lg border font-mono text-xs tabular-nums mt-0.5",
+                            isFeaturedFirst
+                              ? "border-olive-border bg-olive-pill text-accent-lime"
+                              : "border-border bg-muted/50 text-muted-foreground"
+                          )}
+                        >
+                          {String(lesson.order).padStart(2, "0")}
+                        </span>
+
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex items-start justify-between gap-3">
+                            <h3 className="text-base sm:text-lg font-semibold tracking-tight text-foreground">
                               {lesson.title}
                             </h3>
+                            <ArrowRight
+                              className={cn(
+                                "size-4 shrink-0 mt-1 transition-transform duration-200 group-hover:translate-x-0.5",
+                                isFeaturedFirst
+                                  ? "text-accent-lime"
+                                  : "text-muted-foreground group-hover:text-accent-lime"
+                              )}
+                              aria-hidden
+                            />
                           </div>
-                          <ArrowUpRight
-                            className="size-4 shrink-0 text-muted-foreground opacity-0 -translate-x-1 translate-y-1 group-hover:opacity-100 group-hover:translate-x-0 group-hover:translate-y-0 transition-all duration-200"
-                            aria-hidden
-                          />
-                        </div>
-                        <p className="text-sm text-muted-foreground mt-1.5 line-clamp-2">
-                          {lesson.summary}
-                        </p>
-                      </div>
 
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-1">
-                        {lesson.level && (
-                          <Badge variant="outline" className="font-mono text-[11px]">
-                            {lesson.level}
-                          </Badge>
-                        )}
-                        <span className="inline-flex items-center gap-1 font-mono">
-                          <Clock className="size-3" aria-hidden />
-                          {lesson.readingMinutes} min read
-                        </span>
-                        <span className="font-mono">
-                          Updated {formatDate(lesson.updatedAt ?? lesson.publishedAt)}
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          ))}
+                          <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
+                            {lesson.summary}
+                          </p>
+
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-muted-foreground/85 pt-1">
+                            {lesson.level && (
+                              <>
+                                <span>{lesson.level}</span>
+                                <span aria-hidden>·</span>
+                              </>
+                            )}
+                            <span>{lesson.readingMinutes} min read</span>
+                            <span aria-hidden>·</span>
+                            <span>
+                              Updated{" "}
+                              {formatShortDate(
+                                lesson.updatedAt ?? lesson.publishedAt
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+
+          <aside className="rounded-2xl border border-border bg-card/85 p-6 space-y-3 lg:sticky lg:top-20">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-lime-muted">
+              Study Order
+            </p>
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              Start with the basics
+            </h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Read the notes in order: start with the foundational concepts in{" "}
+              <span className="text-foreground/90">
+                {moduleGroups[0]?.module}
+              </span>
+              , then work through each follow-up lesson sequentially.
+            </p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground pt-2">
+              Module 01 · {lessons.length}{" "}
+              {lessons.length === 1 ? "Note" : "Notes"}
+            </p>
+          </aside>
         </div>
       )}
     </div>

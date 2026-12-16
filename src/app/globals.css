@@ -35,65 +35,96 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-accent-lime: var(--accent-lime);
+  --color-accent-lime-muted: var(--accent-lime-muted);
+  --color-olive-surface: var(--olive-surface);
+  --color-olive-border: var(--olive-border);
+  --color-olive-pill: var(--olive-pill);
+  --color-panel-inset: var(--panel-inset);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.75rem;
+  --background: #fafaf7;
+  --foreground: #141712;
+  --card: #ffffff;
+  --card-foreground: #141712;
+  --popover: #ffffff;
+  --popover-foreground: #141712;
+  --primary: #4e6b11;
+  --primary-foreground: #fafaf7;
+  --secondary: #f2f4ee;
+  --secondary-foreground: #141712;
+  --muted: #f1f3ec;
+  --muted-foreground: #5c6457;
+  --accent: #edf3dd;
+  --accent-foreground: #141712;
+  --destructive: #dc2626;
+  --border: #e1e5da;
+  --input: #e1e5da;
+  --ring: #5a7d14;
+  --sidebar: #f7f8f4;
+  --sidebar-foreground: #141712;
+  --sidebar-primary: #4e6b11;
+  --sidebar-primary-foreground: #fafaf7;
+  --sidebar-accent: #edf3dd;
+  --sidebar-accent-foreground: #141712;
+  --sidebar-border: #e1e5da;
+  --sidebar-ring: #5a7d14;
+  --accent-lime: #4b6910;
+  --accent-lime-muted: #5a7a18;
+  --olive-surface: #f2f7e6;
+  --olive-border: #c5d993;
+  --olive-pill: #e9f2d2;
+  --panel-inset: #f4f6f0;
+  --grid-dot: rgba(20, 23, 18, 0.08);
+  --grid-accent: #5a7d14;
 }
 
 .dark {
-  --background: oklch(0.18 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #111311;
+  --foreground: #f0f2ed;
+  --card: #161915;
+  --card-foreground: #f0f2ed;
+  --popover: #161915;
+  --popover-foreground: #f0f2ed;
+  --primary: #c7ea58;
+  --primary-foreground: #111311;
+  --secondary: #1d201c;
+  --secondary-foreground: #e5e8e1;
+  --muted: #1b1e19;
+  --muted-foreground: #969d91;
+  --accent: #1c2314;
+  --accent-foreground: #f0f2ed;
+  --destructive: #ef4444;
+  --border: #252923;
+  --input: #252923;
+  --ring: #c7ea58;
+  --sidebar: #141713;
+  --sidebar-foreground: #f0f2ed;
+  --sidebar-primary: #c7ea58;
+  --sidebar-primary-foreground: #111311;
+  --sidebar-accent: #1c2314;
+  --sidebar-accent-foreground: #f0f2ed;
+  --sidebar-border: #252923;
+  --sidebar-ring: #c7ea58;
+  --accent-lime: #c7ea58;
+  --accent-lime-muted: #a1bd48;
+  --olive-surface: #182012;
+  --olive-border: #334220;
+  --olive-pill: #1f2914;
+  --panel-inset: #0e100e;
+  --grid-dot: rgba(255, 255, 255, 0.08);
+  --grid-accent: #c7ea58;
+}
+
+@layer utilities {
+  .bg-dot-grid {
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
 }
 
 @layer base {
@@ -106,7 +137,7 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground selection:bg-accent-lime/25 selection:text-foreground;
   }
 
   /* Shiki & rehype-pretty-code dual theme support */
@@ -140,11 +171,15 @@
 
   /* KaTeX math layout */
   .katex-display {
-    @apply overflow-x-auto overflow-y-hidden py-2 my-5;
+    @apply overflow-x-auto overflow-y-hidden px-5 py-4 my-6 rounded-xl border border-border bg-panel-inset text-foreground;
   }
 
   .katex {
     font-size: 1.02em;
+  }
+
+  .prose {
+    counter-reset: section;
   }
 
   .prose pre {
@@ -152,7 +187,7 @@
   }
 
   .prose :not(pre) > code {
-    @apply m-0! mx-0.5! border rounded-md! px-1.5 py-0.5 bg-muted/60 dark:bg-muted/40 text-[13px]! font-mono text-foreground/90!;
+    @apply m-0! mx-0.5! border border-border rounded-md! px-1.5 py-0.5 bg-muted/70 text-[13px]! font-mono text-foreground/90!;
   }
 
   .prose code::before,
@@ -161,23 +196,41 @@
   }
 
   .prose h1 {
-    @apply text-2xl! font-semibold! tracking-tight! leading-tight! scroll-mt-24;
+    @apply text-2xl! font-semibold! tracking-tight! leading-tight! scroll-mt-24 text-foreground!;
   }
 
   .prose h2 {
-    @apply text-xl! font-semibold! tracking-tight! leading-tight! scroll-mt-24 mt-10 mb-4;
+    counter-increment: section;
+    @apply text-xl! sm:text-2xl! font-semibold! tracking-tight! leading-tight! scroll-mt-24 mt-11 mb-4 text-foreground!;
+  }
+
+  .prose h2::before {
+    content: "SECTION " counter(section, decimal-leading-zero);
+    @apply block font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-accent-lime-muted mb-2;
   }
 
   .prose h3 {
-    @apply text-lg! font-semibold! tracking-tight! leading-tight! scroll-mt-24 mt-8 mb-3;
+    @apply text-lg! font-semibold! tracking-tight! leading-tight! scroll-mt-24 mt-8 mb-3 text-foreground!;
   }
 
   .prose h4 {
-    @apply text-base! font-medium! tracking-tight! leading-tight! scroll-mt-24;
+    @apply text-base! font-medium! tracking-tight! leading-tight! scroll-mt-24 text-foreground!;
+  }
+
+  .prose p {
+    @apply text-[15px] leading-[1.72] text-muted-foreground;
+  }
+
+  .prose strong {
+    @apply text-foreground font-semibold;
+  }
+
+  .prose li {
+    @apply text-[15px] leading-[1.7] text-muted-foreground;
   }
 
   .prose a {
-    @apply text-foreground underline underline-offset-4 decoration-border hover:decoration-foreground transition-colors;
+    @apply text-accent-lime-muted hover:text-accent-lime underline underline-offset-4 decoration-olive-border hover:decoration-accent-lime transition-colors;
   }
 
   .prose img {
@@ -185,11 +238,11 @@
   }
 
   .prose blockquote {
-    @apply border-l-2 border-foreground/40! pl-4 not-italic bg-muted/40 p-4 rounded-r-lg my-6 text-foreground/85;
+    @apply border-l-2 border-accent-lime/70! pl-4 not-italic bg-olive-surface/60 p-4 rounded-r-xl my-6 text-foreground/90;
   }
 
   .prose blockquote p {
-    @apply m-0!;
+    @apply m-0! text-foreground/90;
   }
 
   .prose blockquote p:first-child {

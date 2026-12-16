@@ -3,7 +3,6 @@
 import { useEffect, useId, useState } from "react";
 import { useTheme } from "next-themes";
 import { Check, Code2, Copy, Eye } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 interface MermaidApi {
   initialize: (config: Record<string, unknown>) => void;
@@ -49,7 +48,8 @@ function loadMermaid(): Promise<MermaidApi> {
         if (window.mermaid) resolve(window.mermaid);
         else reject(new Error("Mermaid global not available"));
       };
-      script.onerror = () => reject(new Error("Failed to load /vendor/mermaid.min.js"));
+      script.onerror = () =>
+        reject(new Error("Failed to load /vendor/mermaid.min.js"));
       document.head.appendChild(script);
     });
   }
@@ -70,14 +70,56 @@ export function MermaidDiagram({ chart }: { chart: string }) {
     async function renderChart() {
       try {
         const mermaid = await loadMermaid();
+        const isDark = resolvedTheme !== "light";
         mermaid.initialize({
           startOnLoad: false,
-          theme: resolvedTheme === "dark" ? "dark" : "neutral",
+          theme: "base",
+          themeVariables: isDark
+            ? {
+                darkMode: true,
+                background: "#0e100e",
+                primaryColor: "#1b2413",
+                primaryTextColor: "#f0f2ed",
+                primaryBorderColor: "#465c26",
+                secondaryColor: "#171a16",
+                secondaryTextColor: "#d9ddd4",
+                secondaryBorderColor: "#2d332a",
+                tertiaryColor: "#171a16",
+                tertiaryTextColor: "#d9ddd4",
+                tertiaryBorderColor: "#2d332a",
+                lineColor: "#5e6858",
+                textColor: "#e6e9e2",
+                mainBkg: "#1b2413",
+                nodeBorder: "#465c26",
+                clusterBkg: "#141713",
+                clusterBorder: "#2a2f27",
+                edgeLabelBackground: "#111311",
+              }
+            : {
+                darkMode: false,
+                background: "#f4f6f0",
+                primaryColor: "#eaf2d2",
+                primaryTextColor: "#141712",
+                primaryBorderColor: "#9ab55c",
+                secondaryColor: "#ffffff",
+                secondaryTextColor: "#141712",
+                secondaryBorderColor: "#d5dacd",
+                tertiaryColor: "#ffffff",
+                tertiaryTextColor: "#141712",
+                tertiaryBorderColor: "#d5dacd",
+                lineColor: "#6d7668",
+                textColor: "#141712",
+                mainBkg: "#eaf2d2",
+                nodeBorder: "#9ab55c",
+                clusterBkg: "#f7f8f4",
+                clusterBorder: "#d5dacd",
+                edgeLabelBackground: "#fafaf7",
+              },
           securityLevel: "loose",
           fontFamily: "var(--font-sans), ui-sans-serif, system-ui, sans-serif",
         });
 
-        const renderId = `mermaid-${id}-${resolvedTheme === "dark" ? "d" : "l"}`;
+        const renderId = `mermaid-${id}-${isDark ? "d" : "l"}`;
         const { svg: renderedSvg } = await mermaid.render(renderId, chart);
         if (!cancelled) {
           setSvg(renderedSvg);
@@ -85,7 +127,9 @@ export function MermaidDiagram({ chart }: { chart: string }) {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to render diagram");
+          setError(
+            err instanceof Error ? err.message : "Failed to render diagram"
+          );
         }
       }
     }
@@ -107,39 +151,41 @@ export function MermaidDiagram({ chart }: { chart: string }) {
   };
 
   return (
-    <div className="not-prose my-6 rounded-xl border border-border bg-card/60 overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-muted/50">
-        <span className="text-xs font-mono text-muted-foreground">mermaid</span>
-        <div className="flex items-center gap-1.5">
-          <Button
+    <div className="not-prose my-6 rounded-xl border border-border bg-panel-inset overflow-hidden">
+      <div className="flex items-center justify-between h-9 px-4 border-b border-border bg-muted/40">
+        <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-muted-foreground">
+          Mermaid
+        </span>
+        <div className="flex items-center gap-1">
+          <button
             type="button"
-            variant="ghost"
-            size="sm"
             onClick={() => setShowSource((prev) => !prev)}
-            className="h-7 px-2 text-xs font-mono cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
           >
             {showSource ? (
               <>
-                <Eye className="size-3.5 mr-1" />
-                Diagram
+                <Eye className="size-3.5" aria-hidden />
+                <span>Diagram</span>
               </>
             ) : (
               <>
-                <Code2 className="size-3.5 mr-1" />
-                Source
+                <Code2 className="size-3.5" aria-hidden />
+                <span>Source</span>
               </>
             )}
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
-            variant="ghost"
-            size="icon"
             onClick={handleCopy}
-            className="size-7 cursor-pointer"
+            className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
             aria-label="Copy mermaid source"
           >
-            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-          </Button>
+            {copied ? (
+              <Check className="size-3.5 text-accent-lime" />
+            ) : (
+              <Copy className="size-3.5" />
+            )}
+          </button>
         </div>
       </div>
 
@@ -156,11 +202,11 @@ export function MermaidDiagram({ chart }: { chart: string }) {
         </div>
       ) : svg ? (
         <div
-          className="p-5 overflow-x-auto flex justify-center [&>svg]:max-w-full [&>svg]:h-auto"
+          className="p-5 sm:p-6 bg-dot-grid overflow-x-auto flex justify-center [&>svg]:max-w-full [&>svg]:h-auto"
           dangerouslySetInnerHTML={{ __html: svg }}
         />
       ) : (
-        <div className="p-6 text-center text-xs font-mono text-muted-foreground">
+        <div className="p-6 bg-dot-grid text-center text-xs font-mono text-muted-foreground">
           Rendering diagram...
         </div>
       )}

@@ -1,10 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Menu, X } from "lucide-react";
-import { TrackIcon } from "@/components/track-icon";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface SidebarTrack {
@@ -25,38 +23,38 @@ export interface SidebarModuleGroup {
   lessons: SidebarLesson[];
 }
 
-export function DocsSidebar({
+function SidebarContent({
   tracks,
   currentTrack,
   activeLessonSlug,
   moduleGroups,
+  selectId,
 }: {
   tracks: SidebarTrack[];
   currentTrack: SidebarTrack;
   activeLessonSlug: string;
   moduleGroups: SidebarModuleGroup[];
+  selectId: string;
 }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
   const router = useRouter();
 
-  const sidebarContent = (
-    <div className="space-y-5">
+  return (
+    <div className="space-y-6">
       <div>
         <label
-          htmlFor="track-switcher"
-          className="block text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-1.5"
+          htmlFor={selectId}
+          className="block text-[11px] font-mono uppercase tracking-[0.12em] text-muted-foreground mb-2"
         >
           Partition
         </label>
         <div className="relative">
           <select
-            id="track-switcher"
+            id={selectId}
             value={currentTrack.slug}
             onChange={(e) => {
-              setMobileOpen(false);
               router.push(`/${e.target.value}`);
             }}
-            className="w-full appearance-none rounded-lg border border-border bg-card px-3 py-2 pr-8 text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring cursor-pointer"
+            className="w-full appearance-none rounded-lg border border-border bg-card px-3 py-2.5 pr-8 text-xs font-medium text-foreground outline-none focus:border-olive-border focus:ring-2 focus:ring-ring/30 cursor-pointer"
           >
             {tracks.map((t) => (
               <option key={t.slug} value={t.slug}>
@@ -65,7 +63,7 @@ export function DocsSidebar({
             ))}
           </select>
           <ChevronDown
-            className="pointer-events-none absolute right-2.5 top-2.5 size-3.5 text-muted-foreground"
+            className="pointer-events-none absolute right-2.5 top-3 size-3.5 text-muted-foreground"
             aria-hidden
           />
         </div>
@@ -74,29 +72,34 @@ export function DocsSidebar({
       <nav aria-label="Track syllabus" className="space-y-5">
         {moduleGroups.map((group) => (
           <div key={group.module}>
-            <div className="flex items-center gap-1.5 px-2 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              <TrackIcon name={currentTrack.icon} className="size-3" />
-              <span>{group.module}</span>
+            <div className="px-1 mb-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+              {group.module}
             </div>
-            <ul className="space-y-0.5">
+            <ul className="space-y-1">
               {group.lessons.map((lesson) => {
                 const isActive = lesson.slug === activeLessonSlug;
                 return (
                   <li key={lesson.slug}>
                     <Link
                       href={`/${currentTrack.slug}/${lesson.slug}`}
-                      onClick={() => setMobileOpen(false)}
                       className={cn(
-                        "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors",
+                        "flex items-start gap-2.5 rounded-lg border px-2.5 py-2 text-xs transition-colors",
                         isActive
-                          ? "bg-accent text-foreground font-medium border border-border"
-                          : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                          ? "bg-olive-surface border-olive-border text-foreground font-medium"
+                          : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40"
                       )}
                     >
-                      <span className="font-mono text-[10px] opacity-60 tabular-nums shrink-0">
+                      <span
+                        className={cn(
+                          "font-mono text-[11px] tabular-nums shrink-0 mt-px",
+                          isActive
+                            ? "text-accent-lime"
+                            : "text-muted-foreground/70"
+                        )}
+                      >
                         {String(lesson.order).padStart(2, "0")}
                       </span>
-                      <span className="truncate">{lesson.title}</span>
+                      <span className="leading-snug">{lesson.title}</span>
                     </Link>
                   </li>
                 );
@@ -107,37 +110,46 @@ export function DocsSidebar({
       </nav>
     </div>
   );
+}
+
+export function DocsSidebar({
+  tracks,
+  currentTrack,
+  activeLessonSlug,
+  moduleGroups,
+  mode = "desktop",
+}: {
+  tracks: SidebarTrack[];
+  currentTrack: SidebarTrack;
+  activeLessonSlug: string;
+  moduleGroups: SidebarModuleGroup[];
+  mode?: "desktop" | "mobile";
+}) {
+  if (mode === "mobile") {
+    return (
+      <section aria-label="Partition navigation" className="lg:hidden mt-10 pt-8 border-t border-border">
+        <SidebarContent
+          tracks={tracks}
+          currentTrack={currentTrack}
+          activeLessonSlug={activeLessonSlug}
+          moduleGroups={moduleGroups}
+          selectId="track-switcher-mobile"
+        />
+      </section>
+    );
+  }
 
   return (
-    <>
-      {/* Mobile collapsible syllabus bar */}
-      <div className="lg:hidden mb-4">
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          className="w-full flex items-center justify-between rounded-lg border border-border bg-card/60 px-3 py-2 text-xs font-medium text-foreground cursor-pointer"
-        >
-          <span className="flex items-center gap-2">
-            {mobileOpen ? <X className="size-3.5" /> : <Menu className="size-3.5" />}
-            <span>{currentTrack.title} Syllabus</span>
-          </span>
-          <ChevronDown
-            className={cn("size-3.5 transition-transform", mobileOpen && "rotate-180")}
-          />
-        </button>
-        {mobileOpen && (
-          <div className="mt-2 rounded-xl border border-border bg-card p-4">
-            {sidebarContent}
-          </div>
-        )}
+    <aside className="hidden lg:block w-56 shrink-0">
+      <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-2">
+        <SidebarContent
+          tracks={tracks}
+          currentTrack={currentTrack}
+          activeLessonSlug={activeLessonSlug}
+          moduleGroups={moduleGroups}
+          selectId="track-switcher-desktop"
+        />
       </div>
-
-      {/* Desktop sticky sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0">
-        <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-2">
-          {sidebarContent}
-        </div>
-      </aside>
-    </>
+    </aside>
   );
 }

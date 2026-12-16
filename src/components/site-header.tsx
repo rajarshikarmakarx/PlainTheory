@@ -21,14 +21,14 @@ export function SiteHeader({ tracks }: { tracks: HeaderTrack[] }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-md">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6 min-w-0">
             <Link
               href="/"
-              className="flex items-center gap-2 font-semibold tracking-tight text-sm text-foreground shrink-0"
+              className="flex items-center gap-2.5 font-semibold tracking-tight text-[15px] text-foreground shrink-0"
             >
-              <span className="inline-flex size-6 items-center justify-center rounded-md border border-border bg-card font-mono text-[11px]">
+              <span className="inline-flex size-7 items-center justify-center rounded-md bg-[#c7ea58] text-[#111311] font-mono text-xs font-bold">
                 {SITE.shortName}
               </span>
               <span>{SITE.name}</span>
@@ -45,12 +45,18 @@ export function SiteHeader({ tracks }: { tracks: HeaderTrack[] }) {
                     key={track.slug}
                     href={`/${track.slug}`}
                     className={cn(
-                      "px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap",
+                      "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap",
                       isActive
-                        ? "bg-accent text-foreground"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
+                    {isActive && (
+                      <span
+                        className="size-1.5 rounded-full bg-accent-lime shrink-0"
+                        aria-hidden
+                      />
+                    )}
                     {track.title}
                   </Link>
                 );
@@ -62,13 +68,15 @@ export function SiteHeader({ tracks }: { tracks: HeaderTrack[] }) {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="inline-flex items-center gap-2 h-8 px-2.5 sm:px-3 rounded-lg border border-border bg-card/60 hover:bg-accent/60 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center sm:justify-between gap-2 size-9 sm:w-auto sm:h-9 sm:px-3 rounded-lg border border-border bg-card/80 hover:bg-accent hover:border-olive-border text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               aria-label="Search notes"
             >
-              <Search className="size-3.5" aria-hidden />
-              <span className="hidden sm:inline">Search notes...</span>
-              <kbd className="hidden sm:inline-flex items-center rounded border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[10px]">
-                ⌘K
+              <span className="flex items-center gap-2">
+                <Search className="size-3.5 shrink-0" aria-hidden />
+                <span className="hidden sm:inline">Search notes</span>
+              </span>
+              <kbd className="hidden sm:inline-flex items-center rounded border border-border bg-muted/70 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                ⌘ K
               </kbd>
             </button>
 
@@ -76,7 +84,7 @@ export function SiteHeader({ tracks }: { tracks: HeaderTrack[] }) {
               href={`mailto:${SITE.email}`}
               title={`Email ${SITE.email}`}
               aria-label={`Email ${SITE.email}`}
-              className="inline-flex items-center justify-center size-8 rounded-lg border border-border bg-card/60 hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+              className="inline-flex items-center justify-center size-9 rounded-lg border border-border bg-card/80 hover:bg-accent hover:border-olive-border text-muted-foreground hover:text-foreground transition-colors"
             >
               <Mail className="size-4 shrink-0" aria-hidden />
             </a>

@@ -1,5 +1,5 @@
 import { Callout } from "@/components/mdx/callout";
-import { CodeBlock } from "@/components/mdx/code-block";
+import { CodeBlock, CodeFigure } from "@/components/mdx/code-block";
 import { MediaContainer } from "@/components/mdx/media-container";
 import { MermaidDiagram } from "@/components/mdx/mermaid-diagram";
 import type { ComponentProps, ReactNode } from "react";
@@ -37,12 +37,7 @@ export const mdxComponents = {
   ),
   figure: ({ className, ...props }: FigureProps) => {
     if (props["data-rehype-pretty-code-figure"] !== undefined) {
-      return (
-        <figure
-          {...props}
-          className={`not-prose my-6 rounded-xl overflow-hidden border border-border bg-card/60 ${className ?? ""}`}
-        />
-      );
+      return <CodeFigure {...props} className={className} />;
     }
     return <figure {...props} className={className} />;
   },
@@ -52,11 +47,11 @@ export const mdxComponents = {
       return (
         <figcaption
           {...props}
-          className={`flex items-center justify-between px-4 py-2.5 text-xs font-mono font-medium border-b border-border bg-muted/50 text-foreground ${className ?? ""}`}
+          className={`flex items-center justify-between h-9 px-4 pr-11 text-[11px] font-mono font-medium border-b border-border bg-muted/40 text-foreground ${className ?? ""}`}
         >
-          <span>{children}</span>
+          <span className="truncate">{children}</span>
           {lang && (
-            <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+            <span className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground shrink-0 ml-3">
               {lang}
             </span>
           )}
@@ -72,19 +67,11 @@ export const mdxComponents = {
   pre: (props: ComponentProps<"pre">) => <CodeBlock {...props} />,
   hr: (props: ComponentProps<"hr">) => (
     <div className="my-10 flex w-full items-center" {...props}>
-      <div
-        className="flex-1 h-px bg-border"
-        style={{
-          maskImage:
-            "linear-gradient(90deg, transparent, black 8%, black 92%, transparent)",
-          WebkitMaskImage:
-            "linear-gradient(90deg, transparent, black 8%, black 92%, transparent)",
-        }}
-      />
+      <div className="flex-1 h-px bg-border" />
     </div>
   ),
   table: (props: ComponentProps<"table">) => (
-    <div className="my-6 border border-border rounded-xl overflow-hidden">
+    <div className="my-6 border border-border rounded-xl overflow-hidden bg-panel-inset">
       <div className="w-full overflow-x-auto">
         <table
           className="m-0! w-full min-w-full border-separate border-spacing-0"
@@ -99,7 +86,7 @@ export const mdxComponents = {
     }
     return (
       <code
-        className="px-1.5 py-0.5 rounded-md border border-border bg-muted/60 dark:bg-muted/40 text-[13px] font-mono text-foreground/90"
+        className="px-1.5 py-0.5 rounded-md border border-border bg-muted/70 text-[13px] font-mono text-foreground/90"
         {...props}
       >
         {children}

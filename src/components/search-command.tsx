@@ -64,7 +64,7 @@ function HighlightText({ text, query }: { text: string; query: string }) {
         part.toLowerCase() === q.toLowerCase() ? (
           <mark
             key={idx}
-            className="rounded-xs bg-amber-500/25 px-0.5 text-foreground font-medium"
+            className="rounded-xs bg-accent-lime/25 px-0.5 text-foreground font-medium"
           >
             {part}
           </mark>
@@ -210,7 +210,8 @@ export function SearchCommand({
     return out.slice(0, 18);
   }, [index, query, trackFilter, currentTrackSlug]);
 
-  const safeActiveIdx = results.length === 0 ? 0 : Math.min(activeIdx, results.length - 1);
+  const safeActiveIdx =
+    results.length === 0 ? 0 : Math.min(activeIdx, results.length - 1);
 
   const navigateTo = (url: string) => {
     onOpenChange(false);
@@ -222,17 +223,17 @@ export function SearchCommand({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 backdrop-blur-xs pt-[12vh] px-4"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-xs pt-[12vh] px-4"
       role="dialog"
       aria-modal="true"
       aria-label="Search knowledge base"
       onClick={() => onOpenChange(false)}
     >
       <div
-        className="w-full max-w-xl rounded-xl border border-border bg-card shadow-2xl overflow-hidden"
+        className="w-full max-w-xl rounded-2xl border border-border bg-card shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 border-b border-border px-3.5 py-3">
+        <div className="flex items-center gap-2.5 border-b border-border px-4 py-3.5">
           <Search className="size-4 text-muted-foreground shrink-0" aria-hidden />
           <input
             ref={inputRef}
@@ -245,7 +246,9 @@ export function SearchCommand({
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") {
                 e.preventDefault();
-                setActiveIdx((i) => (results.length ? (i + 1) % results.length : 0));
+                setActiveIdx((i) =>
+                  results.length ? (i + 1) % results.length : 0
+                );
               } else if (e.key === "ArrowUp") {
                 e.preventDefault();
                 setActiveIdx((i) =>
@@ -262,7 +265,7 @@ export function SearchCommand({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            className="rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
             aria-label="Close search"
           >
             <X className="size-4" />
@@ -270,7 +273,7 @@ export function SearchCommand({
         </div>
 
         {currentTrackSlug && (
-          <div className="flex items-center gap-1.5 border-b border-border bg-muted/30 px-3.5 py-2 text-xs">
+          <div className="flex items-center gap-1.5 border-b border-border bg-muted/30 px-4 py-2 text-xs">
             <span className="text-muted-foreground mr-1">Scope:</span>
             <button
               type="button"
@@ -279,9 +282,9 @@ export function SearchCommand({
                 setActiveIdx(0);
               }}
               className={cn(
-                "rounded-md px-2 py-1 font-medium transition-colors cursor-pointer",
+                "rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer",
                 trackFilter === "all"
-                  ? "bg-primary text-primary-foreground"
+                  ? "bg-olive-pill border border-olive-border text-accent-lime"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted"
               )}
             >
@@ -294,9 +297,9 @@ export function SearchCommand({
                 setActiveIdx(0);
               }}
               className={cn(
-                "rounded-md px-2 py-1 font-medium transition-colors cursor-pointer",
+                "rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer",
                 trackFilter === "current"
-                  ? "bg-primary text-primary-foreground"
+                  ? "bg-olive-pill border border-olive-border text-accent-lime"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted"
               )}
             >
@@ -323,16 +326,39 @@ export function SearchCommand({
               onMouseEnter={() => setActiveIdx(idx)}
               onClick={() => navigateTo(item.url)}
               className={cn(
-                "w-full text-left flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors cursor-pointer",
-                idx === safeActiveIdx ? "bg-accent text-foreground" : "text-foreground/90"
+                "w-full text-left flex items-start gap-3 rounded-xl px-3 py-2.5 border transition-colors cursor-pointer",
+                idx === safeActiveIdx
+                  ? "bg-olive-surface border-olive-border text-foreground"
+                  : "border-transparent text-foreground/90"
               )}
             >
               {item.kind === "heading" ? (
-                <Hash className="size-4 text-muted-foreground mt-0.5 shrink-0" />
+                <Hash
+                  className={cn(
+                    "size-4 mt-0.5 shrink-0",
+                    idx === safeActiveIdx
+                      ? "text-accent-lime"
+                      : "text-muted-foreground"
+                  )}
+                />
               ) : item.kind === "formula" ? (
-                <Sigma className="size-4 text-muted-foreground mt-0.5 shrink-0" />
+                <Sigma
+                  className={cn(
+                    "size-4 mt-0.5 shrink-0",
+                    idx === safeActiveIdx
+                      ? "text-accent-lime"
+                      : "text-muted-foreground"
+                  )}
+                />
               ) : (
-                <FileText className="size-4 text-muted-foreground mt-0.5 shrink-0" />
+                <FileText
+                  className={cn(
+                    "size-4 mt-0.5 shrink-0",
+                    idx === safeActiveIdx
+                      ? "text-accent-lime"
+                      : "text-muted-foreground"
+                  )}
+                />
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
@@ -346,23 +372,28 @@ export function SearchCommand({
                 <p className="text-xs text-muted-foreground truncate mt-0.5">
                   <HighlightText text={item.subtitle} query={query} />
                 </p>
-                {item.formulaTag && query.trim() && item.kind !== "formula" && item.formulaTag.toLowerCase().includes(query.trim().toLowerCase()) && (
-                  <p className="mt-1 inline-flex items-center gap-1 rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground max-w-full truncate">
-                    <Sigma className="size-2.5 shrink-0" aria-hidden />
-                    <span className="truncate">
-                      <HighlightText text={item.formulaTag} query={query} />
-                    </span>
-                  </p>
-                )}
+                {item.formulaTag &&
+                  query.trim() &&
+                  item.kind !== "formula" &&
+                  item.formulaTag
+                    .toLowerCase()
+                    .includes(query.trim().toLowerCase()) && (
+                    <p className="mt-1 inline-flex items-center gap-1 rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground max-w-full truncate">
+                      <Sigma className="size-2.5 shrink-0" aria-hidden />
+                      <span className="truncate">
+                        <HighlightText text={item.formulaTag} query={query} />
+                      </span>
+                    </p>
+                  )}
               </div>
               {idx === safeActiveIdx && (
-                <CornerDownLeft className="size-3.5 text-muted-foreground mt-1 shrink-0" />
+                <CornerDownLeft className="size-3.5 text-accent-lime mt-1 shrink-0" />
               )}
             </button>
           ))}
         </div>
 
-        <div className="flex items-center justify-between border-t border-border bg-muted/20 px-3.5 py-2 text-[11px] text-muted-foreground font-mono">
+        <div className="flex items-center justify-between border-t border-border bg-panel-inset px-4 py-2 text-[11px] text-muted-foreground font-mono">
           <span>↑↓ navigate · ↵ open · esc close</span>
           <span>⌘K</span>
         </div>

@@ -15,3 +15,14 @@ export function formatDate(date: string | Date) {
     timeZone: "UTC",
   });
 }
+
+export function formatShortDate(date: string | Date) {
+  const dateObj = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(dateObj.getTime())) return String(date);
+  return dateObj.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}

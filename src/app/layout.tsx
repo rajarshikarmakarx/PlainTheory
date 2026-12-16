@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { ArrowUpRight } from "lucide-react";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { FlickeringGrid } from "@/components/magicui/flickering-grid";
@@ -88,16 +89,23 @@ export default function RootLayout({
           geistMono.variable
         )}
       >
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          enableSystem={false}
+        >
           <TooltipProvider delayDuration={0}>
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-[120px] overflow-hidden z-0">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-[130px] overflow-hidden z-0">
               <FlickeringGrid
                 className="h-full w-full"
+                color="var(--grid-accent)"
                 squareSize={2}
                 gridGap={2}
+                maxOpacity={0.28}
                 style={{
                   maskImage: "linear-gradient(to bottom, black, transparent)",
-                  WebkitMaskImage: "linear-gradient(to bottom, black, transparent)",
+                  WebkitMaskImage:
+                    "linear-gradient(to bottom, black, transparent)",
                 }}
               />
             </div>
@@ -106,31 +114,27 @@ export default function RootLayout({
 
             <main className="relative z-10 flex-1 w-full">{children}</main>
 
-            <footer className="relative z-10 border-t border-border mt-20">
-              <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
-                <p>
-                  ©2026 {SITE.author} · {SITE.fullTitle} — open first-principles computer science notes.
+            <footer className="relative z-10 border-t border-border mt-16 sm:mt-20">
+              <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-muted-foreground text-center sm:text-left">
+                <p className="flex items-center justify-center gap-x-2">
+                  <span className="font-semibold text-foreground">
+                    {SITE.name}
+                  </span>
+                  <span>© 2026</span>
                 </p>
-                <div className="flex flex-wrap items-center gap-4">
+                <div className="flex items-center justify-center">
                   <span>
                     Built by{" "}
                     <a
                       href={SITE.portfolioUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-medium text-amber-600 dark:text-amber-300 underline underline-offset-4 decoration-amber-500/40 hover:decoration-amber-400 drop-shadow-[0_0_8px_rgba(245,158,11,0.5)] dark:drop-shadow-[0_0_10px_rgba(251,191,36,0.65)] hover:drop-shadow-[0_0_14px_rgba(245,158,11,0.85)] transition-all"
+                      className="inline-flex items-center gap-0.5 font-medium text-accent-lime dark:text-[#D9F58A] hover:underline underline-offset-4 transition-colors"
                     >
-                      {SITE.author}
+                      <span>{SITE.author}</span>
+                      <ArrowUpRight className="size-3.5" aria-hidden />
                     </a>
                   </span>
-                  <a
-                    href={SITE.githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-foreground transition-colors"
-                  >
-                    GitHub
-                  </a>
                 </div>
               </div>
             </footer>
