@@ -1,0 +1,132 @@
+---
+title: "Feature Scaling - Normalization"
+module: "Feature Engineering"
+order: 3
+level: "Foundational"
+publishedAt: "2026-12-16"
+updatedAt: "2026-12-16"
+summary: "Normalization is a technique often applied as a part of data preparation for machine learning. The goal of normalization is to change the values of numeric columns in the dataset to use a common scale, without distorting differences in the ranges of values or losing information."
+---
+# Feature Scaling - Normalization #Day25
+
+Date: December 11, 2026
+Tags: FeatureEngineering, FeatureScaling, Normalization
+
+Normalization is a technique often applied as a part of data preparation for machine learning. The goal of normalization is to change the values of numeric columns in the dataset to use a common scale, without distorting differences in the ranges of values or losing information. 
+
+## MinMax Scaling - Intuition
+
+MinMax scaling  rescales numerical features to a fixed range, like [0,1]. It keeps the original shape of the data distribution while putting all features on the same scale. **MinMax scaling compresses values into a fixed boundary like [0,1]**, while on the other hand, standardization  centers data around a mean of 0 with a standard deviation of 1 and no hard limits. The formula used for MinMax scaling is: 
+
+$$
+X_i' = \frac{ X_i - X_{\min}}{X_{\max} - X_{\min}} 
+$$
+
+## Real world example and Code for MinMax scaling
+
+Like standardization, we first make a train-test split and then perform fit on the X train data. And then scale both the train and test set using Scikitlearn’s MinMaxScaler as: 
+
+```python
+from sklearn.preprocessing import MinMaxScaler
+
+scaler = MinMaxScaler()
+
+# fit the scaler to the train set, it will learn the parameters
+scaler.fit(X_train)
+
+# transform train and test sets
+X_train_scaled = scaler.transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+```
+
+Now if we describe the X_train and the X_train scaled after converting the numpy array into pandas dataframe we get:
+
+
+![image](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/os/feature-scaling-normalization/1797432202043-image.webp)
+
+
+we can see that the min and max of the data is not uniform in the unscaled set, but if we check the same for the scaled set:
+
+
+![image 1](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/os/feature-scaling-normalization/1797432229392-image-1.webp)
+
+
+We notice that the min and max of the data has become 0 and 1 respectively and the total range of this data has been scaled down to [0,1] range. 
+
+## Mean Normalization
+
+If you have a numerical quantity and you have to normalize them using mean normalization, the formula used here is: 
+
+$$
+X_i' = \frac{ X_i - \bar{X}}{X_{\max} - X_{\min}} 
+$$
+
+Where $\bar{X}$ is the mean of all the values in the column. 
+
+Mean normalization is used very rarely and there is no class for Mean Normalization in Scikitlearn. mean normalizaiton is  used in those algorithms where centered data is the core requirement, but then generally Standardization is preferred in such contexts, because Standardization handles outliers much better than normalization which squeezes the data into a fixed range. 
+
+Mean normalization divides by ${X_{\max} - X_{\min}}$ . A single extreme outlier blows up the denominator, squeezing all normal data points into a tiny, indistinguishable band near 0. Standard deviation ${\sigma}$spreads the impact across all data points, preserving the relative spacing of normal values. 
+
+## Max Absolute Scaling
+
+The formula used for MaxAbs Scaling is : 
+
+$$
+X_i' = \frac{ X_i }{|X_{\max}| } 
+$$
+
+There is an existing class MaxAbsScaler in Scikitlearn which can be directly utilized for this. MaxAbsScaling  is said to be useful wherever the data is very sparse as centering sparse data would destroy the sparseness structure in the data, and thus rarely is a sensible thing to do. However, it can make sense to scale sparse inputs, especially if features are on different scales.
+
+An example of MaxAbs scaling is suppose we have a matrix containing a lot of zeroes, thus making the data sparse. If we use the MaxAbsScaler() to scale the data in the matrix, it first selects the maximum from the column and then divides all the elements in this column by that maximum value ${X_{max}}$. The code is as follows:
+
+ 
+
+```python
+>>> X_train = np.array([[ 1., -1.,  2.],
+...                     [ 2.,  0.,  0.],
+...                     [ 0.,  1., -1.]])
+...
+>>> max_abs_scaler = preprocessing.MaxAbsScaler()
+>>> X_train_maxabs = max_abs_scaler.fit_transform(X_train)
+>>> X_train_maxabs                
+array([[ 0.5, -1. ,  1. ],
+       [ 1. ,  0. ,  0. ],
+       [ 0. ,  1. , -0.5]])
+
+```
+
+## Robust Scaling
+
+For scaling a dataset using robust scaling the following formula is used: 
+
+$$
+X_i' = \frac{X_i - X_{\text{median}}}{\text{IQR}}
+$$
+
+where, $IQR = 75^{th} percentile - 25^{th} percentile$.
+
+There is an existing class RobustScaler in Scikitlearn which can be directly utilized for this.
+
+Robust scaling is a very important scaling technique because, this method is robust to outliers as this Scaler removes the median and scales the data according to the quantile range. Centering and scaling happen independently on each feature by computing the relevant statistics on the samples in the training set. Median and interquartile range are then stored to be used on later data using the **transform** method.
+
+Standardization of a dataset is a common preprocessing for many machine learning estimators. Typically this is done by removing the mean and scaling to unit variance. However, outliers can often influence the sample mean / variance in a negative way. In such cases, using the median and the interquartile range often give better results. 
+
+The effect of various types of scaling are as follows:
+
+
+![image 2](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/os/feature-scaling-normalization/1797432261544-image-2.webp)
+
+
+Output shows how three scalers transform two features i.e x1 and x2. Before scaling, features have different ranges and skewed distributions. RobustScaler uses median and IQR to handle outliers while maintaining data's shape, while StandardScaler adjusts data to have a mean of 0 and standard deviation of 1 but it is sensitive to outliers and MinMaxScaler scales data to a fixed range ([0, 1]) but extreme values can effect results. Each scaler works best in specific situations.
+
+### A small note
+
+Before scaling, one fundamental question one needs to ask to himself based on the data is “Is feature scaling required?”. Because there are certain algorithms where feature scaling is not required at all like Decision Trees. This you will understand after learning about quite a few algorithms and hands on working with them.  
+
+Now that you are sure that scaling is required, the question you will find asking yourself is, should you do standardization or normalization. So a practical tip here is, most of the problems will be solved by standardization. So where is normalization actually used? 
+
+- MinMax scaling is used in situations where the minimum and the maximum of the given quantity is known. For example, in places like image processing, this type of scaling is used because in images there are somethings calleyd colour channels, which could have the minimum value of 0 and a maximum of 255
+- When you have know idea about your data’s min and max points, generally proceed with standard scaling.
+- When you have outliers, use robust scaling and when there’s sparse matrix, use MaxAbsScaler.
+
+But as a Beginner, I am experimenting with all the different type of scalers because experimenting is the core job  Machine Learning. And only through this experimentation you gain experience on various types of data you are working with and which type of scaling works best on it.
