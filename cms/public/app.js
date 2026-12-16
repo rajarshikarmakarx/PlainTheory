@@ -233,7 +233,48 @@ function renderMermaidBlocks() {
     try {
       window.mermaid.initialize({
         startOnLoad: false,
-        theme: isDark ? "dark" : "neutral",
+        theme: "base",
+        themeVariables: isDark
+          ? {
+              darkMode: true,
+              background: "#0e100e",
+              primaryColor: "#1b2413",
+              primaryTextColor: "#f0f2ed",
+              primaryBorderColor: "#465c26",
+              secondaryColor: "#171a16",
+              secondaryTextColor: "#d9ddd4",
+              secondaryBorderColor: "#2d332a",
+              tertiaryColor: "#171a16",
+              tertiaryTextColor: "#d9ddd4",
+              tertiaryBorderColor: "#2d332a",
+              lineColor: "#5e6858",
+              textColor: "#e6e9e2",
+              mainBkg: "#1b2413",
+              nodeBorder: "#465c26",
+              clusterBkg: "#141713",
+              clusterBorder: "#2a2f27",
+              edgeLabelBackground: "#111311",
+            }
+          : {
+              darkMode: false,
+              background: "#f4f6f0",
+              primaryColor: "#eaf2d2",
+              primaryTextColor: "#141712",
+              primaryBorderColor: "#9ab55c",
+              secondaryColor: "#ffffff",
+              secondaryTextColor: "#141712",
+              secondaryBorderColor: "#d5dacd",
+              tertiaryColor: "#ffffff",
+              tertiaryTextColor: "#141712",
+              tertiaryBorderColor: "#d5dacd",
+              lineColor: "#6d7668",
+              textColor: "#141712",
+              mainBkg: "#eaf2d2",
+              nodeBorder: "#9ab55c",
+              clusterBkg: "#f7f8f4",
+              clusterBorder: "#d5dacd",
+              edgeLabelBackground: "#fafaf7",
+            },
         securityLevel: "loose",
       });
 
@@ -270,12 +311,18 @@ function updatePreview() {
   const imgSrc = els.image.value.trim();
 
   els.prevMetaBadges.innerHTML = "";
-  for (const label of [trackLabel, moduleName, level]) {
+  [
+    { label: moduleName, accent: true },
+    { label: level, accent: false },
+    { label: trackLabel, accent: false },
+  ].forEach(({ label, accent }) => {
     const span = document.createElement("span");
-    span.className = "preview-badge";
+    span.className = accent
+      ? "preview-badge preview-badge-accent"
+      : "preview-badge";
     span.textContent = label;
     els.prevMetaBadges.appendChild(span);
-  }
+  });
 
   els.prevTitle.textContent = title;
   els.prevDate.textContent = formattedDate ? `Published ${formattedDate}` : "";
@@ -1016,14 +1063,21 @@ async function initAuth() {
   await Promise.all([refreshWorkspace(), refreshStorageStatus()]);
 }
 
-// Theme initialization
-if (localStorage.getItem("cms-theme") === "dark") {
+// Theme initialization (defaults to dark to match PlainTheory theme)
+function syncThemeLabel() {
+  const isDark = document.documentElement.classList.contains("dark");
+  els.themeToggle.textContent = isDark ? "Light" : "Dark";
+}
+
+if (localStorage.getItem("cms-theme") !== "light") {
   document.documentElement.classList.add("dark");
 }
+syncThemeLabel();
 
 els.themeToggle.addEventListener("click", () => {
   const isDark = document.documentElement.classList.toggle("dark");
   localStorage.setItem("cms-theme", isDark ? "dark" : "light");
+  syncThemeLabel();
   renderMermaidBlocks();
 });
 

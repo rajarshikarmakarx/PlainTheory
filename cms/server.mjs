@@ -46,6 +46,7 @@ const ROOT_DIR = path.resolve(__dirname, "..");
 const CONTENT_DIR = path.join(ROOT_DIR, "content");
 const CMS_PUBLIC_DIR = path.join(__dirname, "public");
 const SITE_PUBLIC_DIR = path.join(ROOT_DIR, "public");
+const SITE_FONTS_DIR = path.join(ROOT_DIR, "src", "app", "fonts");
 const KATEX_DIST_DIR = path.join(ROOT_DIR, "node_modules", "katex", "dist");
 const MERMAID_DIST_DIR = path.join(ROOT_DIR, "node_modules", "mermaid", "dist");
 
@@ -1030,6 +1031,15 @@ async function handleRequest(req, res) {
         url.pathname.slice("/mermaid/".length)
       );
       if (servedMermaid) return;
+    }
+
+    if (url.pathname.startsWith("/cms-fonts/")) {
+      const servedFont = await serveStaticFile(
+        res,
+        SITE_FONTS_DIR,
+        url.pathname.slice("/cms-fonts/".length)
+      );
+      if (servedFont) return;
     }
 
     const servedCmsAsset = await serveStaticFile(
