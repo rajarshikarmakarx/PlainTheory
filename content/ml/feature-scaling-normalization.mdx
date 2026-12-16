@@ -42,13 +42,15 @@ X_test_scaled = scaler.transform(X_test)
 Now if we describe the X_train and the X_train scaled after converting the numpy array into pandas dataframe we get:
 
 
-![image](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/os/feature-scaling-normalization/1797432202043-image.webp)
+
+![image](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-scaling-normalization/1797432496896-image.webp)
 
 
 we can see that the min and max of the data is not uniform in the unscaled set, but if we check the same for the scaled set:
 
 
-![image 1](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/os/feature-scaling-normalization/1797432229392-image-1.webp)
+
+![image 1](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-scaling-normalization/1797432514924-image-1.webp)
 
 
 We notice that the min and max of the data has become 0 and 1 respectively and the total range of this data has been scaled down to [0,1] range. 
@@ -114,7 +116,8 @@ Standardization of a dataset is a common preprocessing for many machine learning
 The effect of various types of scaling are as follows:
 
 
-![image 2](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/os/feature-scaling-normalization/1797432261544-image-2.webp)
+
+![image 2](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/feature-scaling-normalization/1797432528581-image-2.webp)
 
 
 Output shows how three scalers transform two features i.e x1 and x2. Before scaling, features have different ranges and skewed distributions. RobustScaler uses median and IQR to handle outliers while maintaining data's shape, while StandardScaler adjusts data to have a mean of 0 and standard deviation of 1 but it is sensitive to outliers and MinMaxScaler scales data to a fixed range ([0, 1]) but extreme values can effect results. Each scaler works best in specific situations.
