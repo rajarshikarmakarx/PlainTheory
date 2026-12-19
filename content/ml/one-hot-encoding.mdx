@@ -22,7 +22,7 @@ After encoding our variables, its generally a good practice to remove any one of
 
 Now, naturally a doubt came to my mind while learning this, that if one of the columns is removed from the above example then how will I represent all the three colors in our data? 
 
-The  answer is that, if we remove the Color_Y column too, its quite evident that the colors blue and red have the encodings $[1,0]$ and $[0,1]$ respectively. Thus for a third colour to exist, these two colours should be $0$ and that third one should be $1$.
+The  answer is that, if we remove the Color_Y column too, its quite evident that the colors blue and red have the encodings $[1,0]$ and $[0,1]$ respectively. Thus for a third colour to exist, these two colors should be $0$ and that third one should be $1$.
 ## OHE using the most frequent variables
 If there are a lot of categories, then after encoding them there will become a lot of new dummy variable columns too. This would increase the dimensionality of our  data  and thus reduce the processing speed. To avoid this, we only encode and keep the most frequent categories, and we combine and transform all the other categories into a completely new category lets say, "Others".
 
@@ -44,7 +44,7 @@ we get,
 
 
 ![image 4](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/one-hot-encoding/1797702110438-image-4.webp)
-We here can notice, some values like for example in the Brand column, some brands like Maruti, Hyundai, Mahindra have really high counts, so these must be taken into consideration of our model as these are the most frequent in our dataset, and in the same way, some brands like Opel, Peugeot have veryyy less counts, so we can categorise all such remaining low-count columns into a seperate column called “Others” and then encode them.  Same goes for CNG and LPG in the fuel types.
+We here can notice, some values like for example in the Brand column, some brands like Maruti, Hyundai, Mahindra have really high counts, so these must be taken into consideration of our model as these are the most frequent in our dataset, and in the same way, some brands like Opel, Peugeot have very less counts, so we can categorize all such remaining low-count columns into a separate column called “Others” and then encode them.  Same goes for CNG and LPG in the fuel types.
 
 Now, lets first encode the fuel and owner columns without combining and eradicating any other column, this can be done in Pandas too, using the following code 
 
@@ -66,9 +66,9 @@ pd.get_dummies(df, columns=['fuel','owner'], dtype=int, drop_first=True)
 
 The result we get is something like this, where the fuel_CNG column and owner_FirstOwner columns have been removed from the data frame.
 
-Now, the thing is you generally use pandas get_dummies while doing data analysis but not for training a machine learning model, because the issue with doing such encoding in Pandas is that, Pandas doesn’t remember which column it kept in which position, so if you rerun the code you may get some other result. So for implementing OHE for machine learning we use a class from Sciktilearn. 
+Now, the thing is you generally use pandas `get_dummies` while doing data analysis but not for training a machine learning model, because the issue with doing such encoding in Pandas is that, Pandas doesn’t remember which column it kept in which position, so if you rerun the code you may get some other result. So for implementing OHE for machine learning we use a class from Sciktilearn. 
 
-For doing the same thing using Scikitlearn, we first perform the good old train-test split first and then use the OneHotEncoder class. Now my X_train looks something like 
+For doing the same thing using Scikitlearn, we first perform the good old train-test split first and then use the OneHotEncoder class. Now my `X_train` looks something like 
 
 ![image 7](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/one-hot-encoding/1797702258509-image-7.webp)
 
@@ -81,7 +81,7 @@ X_train_new = ohe.fit_transform(X_train[['fuel', 'owner']]).toarray()
 X_test_new = ohe.fit_transform(X_test[['fuel', 'owner']]).toarray() # here we are seperating the two columns and encoding them
 ```
 
-OneHotEncoder.fit_transform() by default returns a sparse matrix containing a alot of $0s$ and $1s$. So to merge this with our original, we convert our Pandas dataframe into a Numpy matrix and then horizontally stack them using np.hstack() and then convert it back to Pandas dataframe using pd.DataFrame(), something like this 
+`OneHotEncoder.fit_transform()` by default returns a sparse matrix containing a alot of $0s$ and $1s$. So to merge this with our original, we convert our Pandas dataframe into a Numpy matrix and then horizontally stack them using `np.hstack()` and then convert it back to Pandas dataframe using pd.DataFrame(), something like this 
 
 ```python
 pd.DataFrame(np.hstack((X_train[['brand', 'km_driven']].values, X_train_new)))
@@ -93,7 +93,7 @@ So, after this, our concatenated data frame looks something like
 
 ![image 8](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/one-hot-encoding/1797702286396-image-8.webp)
 
-Now to do $(N-1)$ encoding, just use, $drop = ‘first’$. Also to avoid using  $.toarray()$ after transforming our data, we can also pass $sparse_output=False$ argument. Also, if you notice, the encoded values are in float instead of int, to get them in int, you can pass in $dtype = np.int32$. Also, instead of getting a Numpy Matrix, we can directly return a Pandas data frame by something like this $ohe.set_output(transform="pandas")$
+Now to do $(N-1)$ encoding, just use, `drop = ‘first’`. Also to avoid using  $.toarray()$ after transforming our data, we can also pass `sparse_output=False` argument. Also, if you notice, the encoded values are in float instead of int, to get them in int, you can pass in `dtype = np.int32`. Also, instead of getting a Numpy Matrix, we can directly return a Pandas data frame by something like this `ohe.set_output(transform="pandas")`
  
 
 ```python
