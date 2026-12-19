@@ -1,0 +1,156 @@
+---
+title: "One Hot Encoding"
+module: "Feature Engineering"
+order: 5
+level: "Foundational"
+publishedAt: "2026-12-19"
+updatedAt: "2026-12-19"
+summary: "One hot Encoding (OHE) is a  technique in feature engineering used to convert nominal categorical data into a numerical format that machine learning models can understand. It creates separate binary columns for each category, where 1 represents the presence of a category and 0 represents its absence."
+---
+One hot Encoding (OHE) is a  technique in feature engineering used to convert nominal categorical data into a numerical format that machine learning models can understand. It creates separate binary columns for each category, where 1 represents the presence of a category and 0 represents its absence. 
+
+## Working of One Hot Encoding
+
+![image](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/one-hot-encoding/1797628568892-image.webp)
+
+OHE creates a separate column for each category in the dataset. Suppose we have a dataset of three colors, Yellow, Red, and blue, and we have to encode them in a numerical format to help machine learning models understand them. So what we do is, we create as much columns as the number of different categories in our dataset. And then assign each color its own value, 0 to indicate its absence and 1 to indicate its presence, something like the following: 
+![image1](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/one-hot-encoding/1797628621797-image1.webp)
+Here we can clearly see that the color Yellow has been assigned a vector $[1,0,0]$ while Blue has been assigned $[0,1,0]$ and in the same way, Red has been assigned $[0,0,1]$.  So like, when the color is Yellow, the Color_Y column gets the value 1 and all the remaining color columns get 0. Similarly, for Blue and Red, their respective columns contain 1 and the remaining columns contains $0$. 
+
+## Dummy variable trap
+After encoding our variables, its generally a good practice to remove any one of the columns from our data and work with a lesser column. Suppose our data has $n$ categories, and thus after encoding them with OHE we get $n$ columns, we always remove a column (generally the first) and proceed to work with the rest $(n-1)$ columns. This is to avoid any multicollinearity or in simple terms, any relationships between our encoded columns. For example, in the above encoded column, its clearly visible that the sum of the values in any row is always $1$. This creates a lot of issues in linear models like linear regression or logistic regresion. Thus, you cannot let your input columns have any mathematical relationships or interdependence among themselves. More on this when discussing linear models.   
+
+Now, naturally a doubt came to my mind while learning this, that if one of the columns is removed from the above example then how will I represent all the three colors in our data? 
+
+The  answer is that, if we remove the Color_Y column too, its quite evident that the colors blue and red have the encodings $[1,0]$ and $[0,1]$ respectively. Thus for a third colour to exist, these two colours should be $0$ and that third one should be $1$.
+## OHE using the most frequent variables
+If there are a lot of categories, then after encoding them there will become a lot of new dummy variable columns too. This would increase the dimensionality of our  data  and thus reduce the processing speed. To avoid this, we only encode and keep the most frequent categories, and we combine and transform all the other categories into a completely new category lets say, "Others".
+
+## One Hot Encoding example using Pandas and Scikitlearn
+Suppose, we have a $cars.csv$ dataset containing $8000+$  rows of data, something like the following:
+ 
+![image 2](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/one-hot-encoding/1797702059309-image-2.webp)
+
+On inspecting the above Pandas data frame we can understand that the ‘brand’, ‘fuel’, ‘owner’ are some of the nominal categorical columns, which need to be encoded using One Hot encoding, to ensure our algorithm faces no issues in learning and understanding the given dataset.
+
+Now lets check all the categories in brand, fuel and owner respectively using the 
+
+```python
+df.ColName.value_counts()
+```
+we get,
+
+![image 3](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/one-hot-encoding/1797702089049-image-3.webp)
+
+
+![image 4](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/one-hot-encoding/1797702110438-image-4.webp)
+We here can notice, some values like for example in the Brand column, some brands like Maruti, Hyundai, Mahindra have really high counts, so these must be taken into consideration of our model as these are the most frequent in our dataset, and in the same way, some brands like Opel, Peugeot have veryyy less counts, so we can categorise all such remaining low-count columns into a seperate column called “Others” and then encode them.  Same goes for CNG and LPG in the fuel types.
+
+Now, lets first encode the fuel and owner columns without combining and eradicating any other column, this can be done in Pandas too, using the following code 
+
+```python
+pd.get_dummies(df, columns=['fuel','owner'], dtype=int)
+```
+
+![image 5](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/one-hot-encoding/1797702138334-image-5.webp)
+
+And like that, the categories in the fuel and owner columns have been encoded and those many number of new columns are found as many as the total categories in fuel + owner.
+
+Now, to do $(N-1)$ encoding, or remove the first category of both the fuel and owner columns, to avoid the dummy variable trap in pandas, we use the `drop_first=True` argument like
+
+```python
+pd.get_dummies(df, columns=['fuel','owner'], dtype=int, drop_first=True)
+```
+
+![image 6](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/one-hot-encoding/1797702238224-image-6.webp)
+
+The result we get is something like this, where the fuel_CNG column and owner_FirstOwner columns have been removed from the data frame.
+
+Now, the thing is you generally use pandas get_dummies while doing data analysis but not for training a machine learning model, because the issue with doing such encoding in Pandas is that, Pandas doesn’t remember which column it kept in which position, so if you rerun the code you may get some other result. So for implementing OHE for machine learning we use a class from Sciktilearn. 
+
+For doing the same thing using Scikitlearn, we first perform the good old train-test split first and then use the OneHotEncoder class. Now my X_train looks something like 
+
+![image 7](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/one-hot-encoding/1797702258509-image-7.webp)
+
+OHE will be applied only on fuel and owner columns (will apply on brand column too but later, to understand the frequent variable thing), but first we have to separate them from the main data frame, encode them and then re add them to the km_driven column to re-establish the main data frame. A workaround is this can be done without separating the columns  using ColumnTransformer, that I will learn tomorrow. So for now separating is the only way, 
+
+```python
+from sklearn.preprocessing import OneHotEncoder
+ohe = OneHotEncoder()
+X_train_new = ohe.fit_transform(X_train[['fuel', 'owner']]).toarray()
+X_test_new = ohe.fit_transform(X_test[['fuel', 'owner']]).toarray() # here we are seperating the two columns and encoding them
+```
+
+OneHotEncoder.fit_transform() by default returns a sparse matrix containing a alot of $0s$ and $1s$. So to merge this with our original, we convert our Pandas dataframe into a Numpy matrix and then horizontally stack them using np.hstack() and then convert it back to Pandas dataframe using pd.DataFrame(), something like this 
+
+```python
+pd.DataFrame(np.hstack((X_train[['brand', 'km_driven']].values, X_train_new)))
+pd.DataFrame(np.hstack((X_test[['brand', 'km_driven']].values, X_test_new)))
+
+```
+
+So, after this, our concatenated data frame looks something like
+
+![image 8](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/one-hot-encoding/1797702286396-image-8.webp)
+
+Now to do $(N-1)$ encoding, just use, $drop = ‘first’$. Also to avoid using  $.toarray()$ after transforming our data, we can also pass $sparse_output=False$ argument. Also, if you notice, the encoded values are in float instead of int, to get them in int, you can pass in $dtype = np.int32$. Also, instead of getting a Numpy Matrix, we can directly return a Pandas data frame by something like this $ohe.set_output(transform="pandas")$
+ 
+
+```python
+ohe = OneHotEncoder(drop='first', sparse = 'false', dtype = np.int32)
+ohe.set_output(transform="pandas")
+```
+
+### One Hot Encoding with Frequent categories
+
+To do OHE with the most frequent categories, like in the $brand$ column (you can see the value_counts() above somewhere). I am taking a threshold by seeing the data that, the brands less than a count of 100 cars will be combined into a new $"others"$ category and then encoded.    
+
+```python
+count = df['brand'].value_counts()
+threshold = 100
+replacement  = count[count<threshold].index
+pd.get_dummies(df['brand'].replace(replacement, 'uncommon'), dtype=int).sample(5)
+```
+
+So here, I separate the brand along with their value counts  in a Numpy series called count, and have a threshold of 100. Then I make another series called replacement, and there I take the values from count where the count is less than the threshold. And from there I group the replacement brands into a separate categories called uncommon and then encode all the brand categories. So we get something like this.
+
+![image 9](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/one-hot-encoding/1797702307524-image-9.webp)
+
+## The final workflow for this dataset, without column transformer but with OneHotEncoder:
+
+```python
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import OneHotEncoder
+
+df = pd.read_csv('cars.csv')
+df.sample(10)
+
+count = df['brand'].value_counts()
+threshold = 100
+
+repl = count[count<threshold].index
+
+transformed_column = pd.DataFrame(df['brand'].replace(repl, 'others'))
+
+transformed_column.value_counts()
+
+new_df = df.assign(brand=transformed_column['brand'])
+
+new_df['brand'].value_counts()
+
+new_df.head(5)
+
+x_train, x_test, y_train, y_test = train_test_split(new_df.iloc[:,0:4], new_df.iloc[:,-1], test_size=0.2, random_state=2)
+
+ohe = OneHotEncoder(sparse_output=False, dtype=np.int32)
+ohe.set_output(transform="pandas")
+
+x_train
+
+x_train_new = ohe.fit_transform(x_train[['brand', 'fuel', 'owner']])
+x_test_new = ohe.fit_transform(x_test[['brand', 'fuel', 'owner']])
+x_train_final = pd.concat([x_train[['km_driven']], x_train_new], axis=1)
+x_test_final = pd.concat([x_test[['km_driven']], x_test_new], axis=1)
+```
