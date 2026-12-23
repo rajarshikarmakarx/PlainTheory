@@ -1,0 +1,110 @@
+---
+title: "Column Transformer in Machine Learning"
+module: "Feature Engineering"
+order: 6
+level: "Foundational"
+publishedAt: "2026-12-23"
+updatedAt: "2026-12-23"
+summary: "ColumnTransformer in scikit-learn lets you apply different preprocessing steps to specific columns of a dataset and combine the results into a single feature matrix."
+---
+# Column Transformer in Machine Learning #Day28
+
+Date: December 20, 2026
+Tags: FeatureEngineering
+
+A `ColumnTransformer` is a preprocessing tool that lets you apply different transformations like imputing (I will learn in upcoming time), Ordinal Encoding, OneHotEncoding and so on to specific columns of a dataset simultaneously and merges the results back into a single feature matrix. This way we do not have to manually break each column from the main training or testing data set, transform them and then merge again, like we did previously. 
+
+## Example without ColumnTransformer
+
+So I have a `x_train` dataset with fields like —
+
+![image.png](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/column-transformer-in-machine-learning/1798050850244-image.webp)
+
+We can clearly see that age requires no transformation (as of now),  gender  and city  are nominal categorical columns requiring OneHotEncoding, fever has a missing value in some row, thus it needs SimpleImputer, and coughing requires OrdinalEncoding with `Mild = 0` & `Strong = 1`. 
+
+So doing the transformations manually look something like 
+
+```python
+# adding SimpleImputer to fever column as it contains a missing value
+si = SimpleImputer()
+si.fit(x_train[['fever']])
+si.set_output(transform='pandas')
+x_train_fever = si.transform(x_train[['fever']]).round(2)
+x_test_fever = si.transform(x_test[['fever']]).round(2)
+```
+
+now OrdinalEncoding for coughing column 
+
+```python
+#Applying OrdinalEncoding for coughing column
+oe = OrdinalEncoder(categories=[['Mild', 'Strong']], dtype=np.int32)
+oe.fit(x_train[['coughing']])
+oe.set_output(transform="pandas")
+x_train_coughing =  oe.transform(x_train[['coughing']])
+x_test_coughing =  oe.transform(x_test[['coughing']])
+```
+
+and finally OneHotEncoding for gender and city column 
+
+```python
+# Applying OneHotEncoder to Gender and City column
+ohe = OneHotEncoder(sparse_output=False, dtype=np.int32, drop='first')
+ohe.set_output(transform="pandas")
+ohe.fit(x_train[['gender', 'city']])
+x_train_gender_city = ohe.transform(x_train[['gender', 'city']])
+x_test_gender_city = ohe.transform(x_test[['gender', 'city']])
+```
+
+Now concatenating them together 
+
+```python
+pd.concat([x_train['age'], x_train_gender_city['gender_Male'], x_train_fever, x_train_coughing, x_train_gender_city.iloc[:, -3:]], axis=1)
+pd.concat([x_test['age'], x_test_gender_city['gender_Male'], x_test_fever, x_test_coughing, x_test_gender_city.iloc[:, -3:]], axis=1)
+```
+
+So, our final result looks something like —
+
+
+![image 1](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/column-transformer-in-machine-learning/1798050926670-image-1.webp)
+
+Too much manual work isn’t it? Now lets see this same transformations on the same dataset using ColumnTransformer. 
+
+## With ColumnTransformer
+
+```python
+from sklearn.compose import ColumnTransformer
+transformer = ColumnTransformer(transformers = [
+    ('tnf1', SimpleImputer(), ['fever']),
+    ('tnf2', OrdinalEncoder(categories=[['Mild', 'Strong']], dtype=np.int32), ['coughing']),
+    ('tnf3', OneHotEncoder(sparse_output=False, dtype=np.int32, drop='first'), ['gender', 'city'])
+], remainder = 'passthrough' )
+```
+
+Here, `remainder =' '` , can have two values, either `remainder = 'drop'`  or `remainder = 'passthrough'`. Here, `passthrough` means, keep the columns on which no transformation has been applied as it is, and $drop$ simply removes the column. So the format of this `ColumnTransformer` is something like — 
+
+```python
+from sklearn.compose import ColumnTransformer
+
+transformer = ColumnTransformer(
+    transformers=[
+        # ( 'transformer_name', TransformerFunction(arg=val), ['col1', 'col2'] )
+    ],
+    remainder='drop',  # or 'passthrough'
+)
+```
+
+Now, just like any other preprocessing transformation, fit the `x_train` and then transform both the `x_train` and `x_test`, like — 
+
+```python
+transformer.fit(x_train)
+transformer.set_output(transform="pandas")
+x_train_transformed = transformer.transform(x_train)
+x_test_transformed = transformer.transform(x_test)
+```
+
+The end result is something like —
+
+
+![image 2](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/column-transformer-in-machine-learning/1798051056399-image-2.webp)
+
+Thus, `ColumnTransformer` helps us to transform many such fields together, eliminating the whole process of breaking the dataset and rejoining it.
