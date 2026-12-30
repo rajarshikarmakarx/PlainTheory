@@ -1,0 +1,191 @@
+---
+title: "Types of Machine Learning Explained: Supervised, Unsupervised, Semi-Supervised & RL"
+module: "Introduction to Machine Learning"
+order: 1
+level: "Foundational"
+publishedAt: "2026-12-30"
+updatedAt: "2026-12-30"
+summary: "Learn the 4 main types of machine learning—Supervised, Unsupervised, Semi-Supervised, and Reinforcement Learning, with clear examples and real-world use cases"
+---
+If you've ever wondered how Netflix knows what you want to watch, how Gmail filters out spam, or how an AI beat the world champion at Go, the answer comes down to how machines are taught.
+
+Machine learning systems can be categorized in three distinct ways:
+
+1.  **Training supervision:** Whether the system learns with human guidance or on its own (supervised, unsupervised, semi-supervised, self-supervised, and reinforcement learning).
+2.  **Incremental learning:** Whether the system learns on the fly from incoming data (**online learning**) or all at once from a fixed dataset (**batch learning**).
+3.  **Generalization method:** Whether the system compares new data points to examples it already knows (**instance-based learning**), or builds a predictive model from patterns in the training data (**model-based learning**).
+
+These three dimensions can mix and match in any combination—a spam filter, for instance, can be an online, model-based, supervised system. Yet in most courses and textbooks, the primary lens is the first one: **how much external supervision an algorithm needs during training**.
+
+Viewed through that lens, machine learning splits into four foundational paradigms: **Supervised Learning**, **Unsupervised Learning**, **Semi-Supervised Learning**, and **Reinforcement Learning** (with a fifth category, **Self-Supervised Learning**, where a system generates its own labeled dataset from unlabeled data).
+
+Here is a quick roadmap of the four main paradigms before we dive into how each one works in practice.
+
+| ML Paradigm | Data Provided | Core Goal | Key Subtypes & Examples |
+| :--- | :--- | :--- | :--- |
+| **Supervised Learning** | Input + Output (Labeled) | Learn the relationship between inputs and outputs to predict future outcomes | Regression (house & car prices), Classification (spam detection) |
+| **Unsupervised Learning** | Input Only (Unlabeled) | Uncover hidden patterns, groupings, or structure in raw data | Clustering, Dimensionality Reduction, Anomaly Detection, Association Rules |
+| **Semi-Supervised Learning** | Mostly Unlabeled + A Few Labels | Label a small sample manually and let the system propagate labels to the rest | Google Photos face tagging, label propagation |
+| **Reinforcement Learning** | No Pre-Existing Data | Learn from scratch through trial, error, rewards, and penalties | Self-driving cars, game bots, DeepMind's AlphaGo |
+
+Let's break down each paradigm from the ground up, starting with the one that powers the vast majority of real-world machine learning today.
+
+---
+
+## 1. Supervised Machine Learning: Learning from Labeled Examples
+
+At its core, machine learning is about learning patterns from data. In **Supervised Machine Learning**, the training dataset includes both **input columns** and the **desired output column**. In standard ML terminology, the input columns are called **features** (or predictors or attributes), while the output is called a **label** or **target**.
+
+The algorithm's job is to study these paired examples and figure out the mathematical relationship connecting inputs to outputs. Once trained, it can take brand-new inputs it has never seen before and predict the right output. Because of this direct predictive power, supervised learning accounts for most practical machine learning work in industry.
+
+### How Input-Output Mapping Works
+
+Imagine a dataset of 5,000 students tracking three pieces of information: **IQ**, **CGPA**, and **Placement** (whether they landed a job after college).
+
+| IQ (Input) | CGPA (Input) | Placement (Output) |
+| :---: | :---: | :---: |
+| 87 | 7.1 | Yes |
+| 111 | 8.9 | Yes |
+| 75 | 6.3 | No |
+
+Here, **IQ** and **CGPA** are the input features, and **Placement** is the output label because placement depends on the first two columns. When a supervised algorithm trains on all 5,000 rows, it learns the underlying pattern linking IQ and CGPA to placement. Show the trained model a new student with a **7.3 CGPA** and an **IQ of 73**, and it can predict "Yes" or "No."
+
+### Numerical vs. Categorical Data
+
+Supervised learning splits into two major subtypes: **Regression** and **Classification**. Telling them apart comes down to the two basic types of data you'll encounter:
+
+*   **Numerical Data:** Measurable quantities represented as numbers, such as age, weight, CGPA, and IQ.
+*   **Categorical Data:** Distinct groups, classes, or labels, such as gender, nationality, or the brand of phone someone uses.
+
+Which subtype you need depends entirely on the data type of the **output column**. Common supervised algorithms include linear regression, polynomial regression, logistic regression, *k*-nearest neighbors, decision trees, random forests (ensembles of decision trees), support vector machines (SVMs), and neural networks.
+
+### Regression: Predicting Numerical Values
+
+When your dataset has both inputs and outputs, and the **output column is numerical**, you have a **Regression** task (where the output is typically called a **target**).
+
+Using that same 5,000-student dataset, suppose you keep **IQ** and **CGPA** as inputs, but instead of predicting placement, you predict the student's **starting salary package** (such as 4.5, 3.0, 3.5, or 6 lakhs). Because the output is a number, that's regression. Other classic examples include:
+
+*   **House Price Prediction:** Predicting a home's price from its features or district data (such as California housing metrics).
+*   **Car Price Prediction:** Estimating a vehicle's value using features like mileage, age, and brand.
+*   **Object Counting in Images:** Analyzing photos to predict the exact *number* of dogs in each image.
+
+### Classification: Predicting Categories
+
+When your dataset has both inputs and outputs, and the **output column is categorical**, you have a **Classification** task (where the output is typically called a **label** or **class**).
+
+Our original student placement problem—"Yes" or "No"—is a classic classification task. Interestingly, some regression models can also be used for classification: **logistic regression**, for example, outputs a numerical probability of belonging to a class (such as a 20% chance that an email is spam). Everyday classification applications include:
+
+*   **Email Spam Detection:** Training a filter on example emails labeled "spam" or "ham" (not spam) so it can sort incoming mail.
+*   **Weather Forecasting:** Using atmospheric data to predict whether it will rain today or not.
+*   **Image Recognition:** Detecting whether a dog appears in a photo, or classifying handwritten digits in the **MNIST** dataset of 70,000 labeled images.
+
+**The quick rule:** Whenever you have both inputs and outputs, look at the output column. If it's a number, use **Regression**; if it's a category, use **Classification**.
+
+---
+
+## 2. Unsupervised Machine Learning: Finding Structure Without Labels
+
+**Unsupervised Machine Learning** flips supervised learning on its head. Here, the dataset contains **only input columns and no output column**—the system has to learn without a teacher.
+
+Go back to our 5,000 students, but strip away the placement column so you only have **IQ** and **CGPA** (say, a student with an IQ of 77 and a CGPA of 7.0). Without an output column, traditional prediction isn't possible because there is no target to predict. Instead, unsupervised learning explores the input data itself using four core techniques: **Clustering**, **Dimensionality Reduction**, **Anomaly Detection**, and **Association Rule-Based Learning**.
+
+### 2.1 Clustering: Grouping Similar Data Points
+
+Clustering automatically groups similar instances together into **clusters** without being told what those groups are in advance. Plot our 5,000 students on a 2D graph with IQ on one axis and CGPA on the other, and a clustering algorithm will naturally spot distinct clusters—for example:
+
+*   Students with **high IQ and high CGPA**
+*   Students with **high IQ and low CGPA**
+*   Students with **low IQ and high CGPA**
+
+This gives you two immediate advantages. First, you can sort new data points into groups and tailor how you handle each one. Second, you can manually assign labels to the discovered clusters—such as `0`, `1`, and `2`—turning unlabeled data into labeled data ready for supervised learning.
+
+In industry, companies rely on clustering for **customer segmentation** and **recommender systems**. For example, you might cluster **blog visitors** by age group, region, interests, and session duration: an algorithm might reveal that 40% of visitors are teenagers who like comic books and read after school, while 20% are adults who enjoy sci-fi and visit on weekends. Clustering also powers **image segmentation**, grouping pixels by color and replacing each pixel with its cluster's mean color so object contours stand out clearly.
+
+Spotting three clusters on a 2D chart is easy for the human eye, but clustering really shines in **high-dimensional spaces** (*n*-dimensional hyperspaces) where humans can't visualize the data at all. Different algorithms handle different shapes: ***k*-means** (also known as the Lloyd–Forgy algorithm) groups data around center points called **centroids** (with `MiniBatchKMeans` scaling it to massive datasets), while **DBSCAN** detects dense regions of arbitrary shape. **Hierarchical clustering** goes a step further, uncovering groups *within* groups by splitting broad segments into finer sub-groups.
+
+### 2.2 Dimensionality Reduction: Simplifying Complex Data
+
+In real-world projects—especially with **images or text**—datasets rarely have just two input columns; they often have **thousands**. In machine learning, each input column is a **dimension**. Thousands of dimensions cause two major headaches: algorithms slow to a crawl, and extra columns eventually stop adding useful signal (a problem known as the **curse of dimensionality**).
+
+**Dimensionality Reduction** simplifies complex data without throwing away too much information. It drops redundant columns or merges correlated features into a single representation. In a housing dataset, for instance, **number of rooms** and **number of washrooms** can be combined into **square feet**. Similarly, a car's **mileage** and **age** are strongly correlated, so an algorithm can merge them into a single wear-and-tear feature. Creating a compact new feature from existing ones is called **feature extraction**, with **PCA** (Principal Component Analysis) standing out as a go-to technique. Reducing dimensions before feeding data into a supervised algorithm makes training faster, saves memory and disk space, and can even boost performance.
+
+Dimensionality reduction is also indispensable for **data visualization**. Humans can only perceive up to three axes (3D space), making it impossible to directly plot 500, 1,000, or 2,000 columns. Visualization algorithms compress high-dimensional data down to 2D or 3D while keeping distinct clusters from overlapping.
+
+Take the **MNIST dataset** of handwritten digits. Each image is **28 × 28 pixels**; flattened into a table with one column per pixel, that's **784 columns** (a 784-dimensional space). Using a technique called **t-SNE**, you can project all 784 dimensions down into **2D or 3D space**. Color-code the points for each of the 10 digits (such as yellow for `1`, blue for `6`, red for `0`, and green for `4`), and clear, semantic clusters of handwritten digits emerge right before your eyes.
+
+### 2.3 Anomaly Detection: Spotting the Outliers
+
+**Anomaly Detection** (or **outlier detection**) learns what "normal" looks like so it can flag or remove unusual data points—**anomalies** or **outliers**—that stray far from normal instances (**inliers**).
+
+Common applications include catching **manufacturing defects**, **credit card fraud** (using features like distance from home, time of day, day of week, amount withdrawn, merchant category, and transaction frequency), and **loan approval fraud**. A model trains mostly on normal behavior (like sensor readings inside a safe range). When a new point lands near the normal group, it passes as "OK." When a point falls far outside that group, the system flags it as an anomaly.
+
+Two closely related techniques are also worth knowing:
+
+*   **Novelty Detection:** Spots new instances that look different from *every* instance in a clean training set. If 1% of dog photos in a training set are Chihuahuas, novelty detection won't treat a new Chihuahua photo as novel—whereas anomaly detection might flag it simply because it's rare.
+*   **Density Estimation:** Estimates the probability density function of the data (for instance, using Gaussian mixture models) and flags instances in very low-density regions as anomalies—such as setting a threshold so the lowest 2% density catches defective products.
+
+### 2.4 Association Rule-Based Learning: Uncovering Co-Occurrence Patterns
+
+**Association Rule-Based Learning** combs through large transaction logs to discover interesting relationships between items people frequently buy together.
+
+Picture a large supermarket—like Reliance Smart or Big Bazaar—stocking around **5,000 products**. Figuring out which items belong side by side on the shelves is a major retail challenge. Scan one to two years of past shopping bills, and clear habits surface. If out of **100 bills**, customers bought **milk 8 times** and also bought **bread in 6 of those 8 bills**, there's a strong link—so putting milk and bread near each other makes sense. Similarly, sales logs might reveal that shoppers who buy **barbecue sauce** and **potato chips** also tend to buy **steak**.
+
+The most famous real-world case study comes from **Walmart** in the United States. An employee suggested placing **baby diapers next to beer**. On paper, the two products have nothing in common. Yet receipt data showed that US shoppers buying baby diapers also frequently bought beer. Once the store placed them side by side, sales climbed—a textbook example of how machine learning uncovers non-obvious human habits that drive real business results.
+
+---
+
+## 3. Semi-Supervised Machine Learning: Bridging the Labeling Gap
+
+**Semi-Supervised Machine Learning** lives in the middle ground between supervised and unsupervised learning, working with datasets that have **mountains of unlabeled data and only a handful of labeled examples**.
+
+The motivation is pure economics. Gathering raw input data is fast and cheap—you can scrape thousands of web images into a folder in minutes, or snap thousands of factory photos automatically. Creating **output labels**, on the other hand, is slow and expensive because humans have to inspect each item (marking spam emails, checking parts for defects, or recording student placements).
+
+To sidestep manual labeling at scale, most semi-supervised methods pair **unsupervised and supervised algorithms**. First, a clustering algorithm groups similar instances together. Then, you label only a few representative examples (such as those near the center of each cluster), and the system copies the most common label in each cluster to the rest of its members—a process called **label propagation**. Once the dataset is labeled, any supervised algorithm can train on it. In an experiment on the 1,797-image digits dataset, labeling just 50 representative digits near cluster centers instead of random ones boosted accuracy from **75.8% to 83.4%**, with label propagation pushing results even higher.
+
+You've probably used semi-supervised learning yourself in **Google Photos**. When you upload family pictures, Google Photos runs **unsupervised clustering** behind the scenes to group photos of the same person together—putting Person A in one cluster (say, photos 1, 5, and 11) and Person B in another (photos 2, 5, and 7). It then asks you to label just **one** photo per person ("this is Dad," "this is Mom") and automatically applies that label to every other photo in the group.
+
+---
+
+## 4. Reinforcement Learning: Learning Through Trial, Error, and Rewards
+
+**Reinforcement Learning** takes a completely different path from the first three paradigms. Supervised learning uses inputs and outputs; unsupervised learning uses inputs only; reinforcement learning **starts with no pre-existing dataset at all**.
+
+Instead, the system learns from scratch through live experience—trying actions, making mistakes, observing outcomes, and improving over time. It mirrors how humans adapt to unfamiliar situations: when you start college, nobody hands you a labeled dataset for every social or academic scenario; you try things and learn from what works and what doesn't. It's also just like training a dog: reward good behavior with a treat, scold bad behavior, and over time the dog learns which actions pay off.
+
+### How the Reinforcement Loop Works
+
+Reinforcement learning runs on a continuous feedback loop built around four core components:
+
+*   **Agent:** The learning system that observes the world, chooses actions, and updates its behavior.
+*   **Environment:** The setting the agent operates in (such as a road for a self-driving car, or a game board).
+*   **Policy:** The agent's internal strategy or "rulebook" deciding which action to take in any given situation.
+*   **Reward and Penalty (Negative Reward):** The feedback signal the environment sends back after each action.
+
+Picture a robot agent in an environment with **fire** and **water** (to put out the fire). The agent observes its surroundings and picks an action using its policy. If the policy tells it to walk into the fire, it gets hit with a **penalty (-50 points)**. Realizing fire is bad, the agent immediately **updates its policy** and tries again. When it moves toward the water instead, it earns a **positive reward**. Across many cycles, the agent's goal is to **maximize its total reward over time**.
+
+### Real-World Breakthroughs: Self-Driving Cars, Robots, and AlphaGo
+
+Because there's no static dataset to fall back on, reinforcement learning is harder to engineer than supervised or unsupervised learning—yet it drives some of AI's most ambitious breakthroughs:
+
+*   **Self-Driving Cars and Walking Robots:** Neither has pre-recorded data for every possible physical scenario; they learn to navigate roads or balance on two legs through live trial and error.
+*   **Game Bots:** AI bots can train via reinforcement learning to choose moves that earn rewards, such as reducing an opponent's life points.
+*   **DeepMind and AlphaGo:** **DeepMind** (acquired by Google) built **AlphaGo** to master **Go**, a **5,000-year-old** board game far more complex than chess. Many experts doubted a machine could ever beat top human players. AlphaGo learned its winning policy by analyzing millions of games and playing countless matches against itself. In **May 2017**, AlphaGo defeated **Ke Jie**—the world's top-ranked player at the time—in **4 out of 5 games** (with learning switched off during the match, known as **offline learning**), sparking a wave of industry investment in reinforcement learning.
+
+---
+
+## Putting It All Together: Choosing the Right Paradigm
+
+The next time you face a machine learning problem, run through this quick checklist to identify your approach immediately:
+
+1.  **Do you have both inputs and outputs?** Use **Supervised Learning**—pick **Regression** when the output target is a number, or **Classification** when the output label is a category.
+2.  **Do you have only inputs and no outputs?** Use **Unsupervised Learning**—pick **Clustering** to group similar items, **Dimensionality Reduction** to compress or visualize many features, **Anomaly Detection** (or **Novelty Detection**) to catch outliers, or **Association Rule-Based Learning** to find items that occur together.
+3.  **Do you have mostly unlabeled inputs and want to minimize manual labeling?** Use **Semi-Supervised Learning** to pair automatic clustering with a few human labels and label propagation.
+4.  **Do you want the system to generate its own labels from unlabeled data?** Use **Self-Supervised Learning** to build a labeled dataset automatically and solve classification or regression tasks.
+5.  **Do you have no pre-existing dataset and need an agent to learn by interacting with an environment?** Use **Reinforcement Learning** to train the agent through rewards and penalties.
+
+---
+
+## Sources
+
+*   *Hands-On Machine Learning with Scikit-Learn* by Aurélien Géron
+*   CampusX — *Types of Machine Learning for Beginners | Types of Machine Learning in Hindi | Types of ML in Depth*
