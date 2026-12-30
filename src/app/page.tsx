@@ -38,10 +38,11 @@ export default function HomePage() {
 
   const featuredEntry = tracksWithLessons.find((t) => t.lessons.length > 0);
   const featuredGroups = featuredEntry
-    ? groupLessonsByModule(featuredEntry.lessons)
+    ? groupLessonsByModule(featuredEntry.lessons, featuredEntry.track.modules)
     : [];
   const featuredModule = featuredGroups[0];
-  const featuredFirstLesson = featuredModule?.lessons[0];
+  const featuredFirstLesson =
+    featuredModule?.subsections[0]?.lessons[0] ?? featuredModule?.lessons[0];
   const featuredMinutes = featuredModule
     ? featuredModule.lessons.reduce((sum, l) => sum + l.readingMinutes, 0)
     : 0;

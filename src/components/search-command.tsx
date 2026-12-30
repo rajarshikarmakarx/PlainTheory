@@ -19,6 +19,7 @@ interface SearchItem {
   slug: string;
   url: string;
   module: string;
+  subsection?: string;
   level: string;
   summary: string;
   headings: SearchHeading[];
@@ -149,7 +150,7 @@ export function SearchCommand({
       return scoped.slice(0, 12).map((item) => ({
         key: item.id,
         title: item.title,
-        subtitle: `${item.module} · ${item.summary}`,
+        subtitle: `${item.module}${item.subsection ? ` › ${item.subsection}` : ""} · ${item.summary}`,
         url: item.url,
         trackTitle: item.trackTitle,
         kind: "lesson",
@@ -164,6 +165,7 @@ export function SearchCommand({
         item.title.toLowerCase().includes(q) ||
         item.summary.toLowerCase().includes(q) ||
         item.module.toLowerCase().includes(q) ||
+        Boolean(item.subsection?.toLowerCase().includes(q)) ||
         item.trackTitle.toLowerCase().includes(q);
 
       const matchedFormula = item.formulas?.find((f) =>
@@ -172,7 +174,7 @@ export function SearchCommand({
       const bodyMatch = Boolean(item.body?.toLowerCase().includes(q));
 
       if (metaMatch || matchedFormula || bodyMatch) {
-        let subtitle = `${item.module} · ${item.summary}`;
+        let subtitle = `${item.module}${item.subsection ? ` › ${item.subsection}` : ""} · ${item.summary}`;
         let kind: SearchResult["kind"] = "lesson";
 
         if (!metaMatch && matchedFormula) {

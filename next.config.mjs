@@ -7,6 +7,10 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  experimental: {
+    turbopackFileSystemCacheForDev: false,
+    turbopackMemoryLimit: 512 * 1024 * 1024,
+  },
 };
 
 // withContentCollections must be the outermost plugin

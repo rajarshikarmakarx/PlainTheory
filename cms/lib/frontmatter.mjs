@@ -1,6 +1,9 @@
 const KNOWN_ORDER = [
   "title",
   "module",
+  "moduleOrder",
+  "subsection",
+  "subsectionOrder",
   "order",
   "level",
   "publishedAt",

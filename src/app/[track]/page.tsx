@@ -8,9 +8,88 @@ import {
   getTracks,
   getTrackStaticParams,
   groupLessonsByModule,
+  type Lesson,
 } from "@/lib/kb";
 import { SITE } from "@/lib/site";
 import { cn, formatShortDate } from "@/lib/utils";
+
+function LessonCardList({
+  lessons,
+  trackSlug,
+  highlightFirst = false,
+}: {
+  lessons: Lesson[];
+  trackSlug: string;
+  highlightFirst?: boolean;
+}) {
+  return (
+    <div className="rounded-2xl border border-border overflow-hidden divide-y divide-border">
+      {lessons.map((lesson, lessonIdx) => {
+        const isFeaturedFirst = highlightFirst && lessonIdx === 0;
+
+        return (
+          <Link
+            key={lesson.slug}
+            href={`/${trackSlug}/${lesson.slug}`}
+            className={cn(
+              "group flex items-start gap-4 p-5 sm:p-6 transition-colors",
+              isFeaturedFirst
+                ? "bg-olive-surface/75 hover:bg-olive-surface"
+                : "bg-card/85 hover:bg-muted/40"
+            )}
+          >
+            <span
+              className={cn(
+                "inline-flex size-8 shrink-0 items-center justify-center rounded-lg border font-mono text-xs tabular-nums mt-0.5",
+                isFeaturedFirst
+                  ? "border-olive-border bg-olive-pill text-accent-lime"
+                  : "border-border bg-muted/50 text-muted-foreground"
+              )}
+            >
+              {String(lesson.order).padStart(2, "0")}
+            </span>
+
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="text-base sm:text-lg font-semibold tracking-tight text-foreground">
+                  {lesson.title}
+                </h3>
+                <ArrowRight
+                  className={cn(
+                    "size-4 shrink-0 mt-1 transition-transform duration-200 group-hover:translate-x-0.5",
+                    isFeaturedFirst
+                      ? "text-accent-lime"
+                      : "text-muted-foreground group-hover:text-accent-lime"
+                  )}
+                  aria-hidden
+                />
+              </div>
+
+              <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
+                {lesson.summary}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-muted-foreground/85 pt-1">
+                {lesson.level && (
+                  <>
+                    <span>{lesson.level}</span>
+                    <span aria-hidden>·</span>
+                  </>
+                )}
+                <span>{lesson.readingMinutes} min read</span>
+                <span aria-hidden>·</span>
+                <span>
+                  Updated{" "}
+                  {formatShortDate(lesson.updatedAt ?? lesson.publishedAt)}
+                </span>
+              </div>
+            </div>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
 
 export async function generateStaticParams() {
   return getTrackStaticParams();
@@ -78,7 +157,7 @@ export default async function TrackSyllabusPage({
   }
 
   const lessons = getLessonsForTrack(track.slug);
-  const moduleGroups = groupLessonsByModule(lessons);
+  const moduleGroups = groupLessonsByModule(lessons, track.modules);
   const totalMinutes = lessons.reduce((acc, l) => acc + l.readingMinutes, 0);
   const hasLessons = lessons.length > 0;
 
@@ -204,92 +283,71 @@ export default async function TrackSyllabusPage({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_290px] gap-8 items-start">
           <div className="space-y-10">
-            {moduleGroups.map((group, groupIdx) => (
-              <section key={group.module} className="space-y-4">
-                <div className="flex items-end justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-lime-muted">
-                      Module {String(groupIdx + 1).padStart(2, "0")}
-                    </p>
-                    <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
-                      {group.module}
-                    </h2>
+            {moduleGroups.map((group, groupIdx) => {
+              const hasSubsections = group.subsections.some((s) =>
+                Boolean(s.subsection)
+              );
+
+              return (
+                <section key={group.module} className="space-y-4">
+                  <div className="flex items-end justify-between gap-4">
+                    <div className="space-y-1">
+                      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-lime-muted">
+                        Module {String(group.moduleNumber).padStart(2, "0")}
+                      </p>
+                      <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+                        {group.module}
+                      </h2>
+                    </div>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground tabular-nums">
+                      {String(group.lessons.length).padStart(2, "0")}{" "}
+                      {group.lessons.length === 1 ? "Note" : "Notes"}
+                    </span>
                   </div>
-                  <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground tabular-nums">
-                    {String(group.lessons.length).padStart(2, "0")}{" "}
-                    {group.lessons.length === 1 ? "Note" : "Notes"}
-                  </span>
-                </div>
 
-                <div className="rounded-2xl border border-border overflow-hidden divide-y divide-border">
-                  {group.lessons.map((lesson, lessonIdx) => {
-                    const isFeaturedFirst = groupIdx === 0 && lessonIdx === 0;
-
-                    return (
-                      <Link
-                        key={lesson.slug}
-                        href={`/${track.slug}/${lesson.slug}`}
-                        className={cn(
-                          "group flex items-start gap-4 p-5 sm:p-6 transition-colors",
-                          isFeaturedFirst
-                            ? "bg-olive-surface/75 hover:bg-olive-surface"
-                            : "bg-card/85 hover:bg-muted/40"
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "inline-flex size-8 shrink-0 items-center justify-center rounded-lg border font-mono text-xs tabular-nums mt-0.5",
-                            isFeaturedFirst
-                              ? "border-olive-border bg-olive-pill text-accent-lime"
-                              : "border-border bg-muted/50 text-muted-foreground"
-                          )}
+                  {hasSubsections ? (
+                    <div className="space-y-5">
+                      {group.subsections.map((sub, subIdx) => (
+                        <div
+                          key={sub.subsection ?? `ungrouped-${subIdx}`}
+                          className="space-y-2.5"
                         >
-                          {String(lesson.order).padStart(2, "0")}
-                        </span>
-
-                        <div className="min-w-0 flex-1 space-y-2">
-                          <div className="flex items-start justify-between gap-3">
-                            <h3 className="text-base sm:text-lg font-semibold tracking-tight text-foreground">
-                              {lesson.title}
-                            </h3>
-                            <ArrowRight
-                              className={cn(
-                                "size-4 shrink-0 mt-1 transition-transform duration-200 group-hover:translate-x-0.5",
-                                isFeaturedFirst
-                                  ? "text-accent-lime"
-                                  : "text-muted-foreground group-hover:text-accent-lime"
-                              )}
-                              aria-hidden
-                            />
-                          </div>
-
-                          <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
-                            {lesson.summary}
-                          </p>
-
-                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-muted-foreground/85 pt-1">
-                            {lesson.level && (
-                              <>
-                                <span>{lesson.level}</span>
-                                <span aria-hidden>·</span>
-                              </>
-                            )}
-                            <span>{lesson.readingMinutes} min read</span>
-                            <span aria-hidden>·</span>
-                            <span>
-                              Updated{" "}
-                              {formatShortDate(
-                                lesson.updatedAt ?? lesson.publishedAt
-                              )}
-                            </span>
-                          </div>
+                          {sub.subsection && (
+                            <div className="flex items-center justify-between gap-3 px-1">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {sub.code && (
+                                  <span className="inline-flex items-center rounded-md border border-olive-border bg-olive-pill px-2 py-0.5 font-mono text-[11px] font-medium text-accent-lime tabular-nums shrink-0">
+                                    {sub.code}
+                                  </span>
+                                )}
+                                <h3 className="text-base sm:text-lg font-semibold tracking-tight text-foreground truncate">
+                                  {sub.title}
+                                </h3>
+                              </div>
+                              <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground tabular-nums shrink-0">
+                                {String(sub.lessons.length).padStart(2, "0")}{" "}
+                                {sub.lessons.length === 1 ? "Note" : "Notes"}
+                              </span>
+                            </div>
+                          )}
+                          <LessonCardList
+                            lessons={sub.lessons}
+                            trackSlug={track.slug}
+                            highlightFirst={groupIdx === 0 && subIdx === 0}
+                          />
                         </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
+                      ))}
+                    </div>
+                  ) : (
+                    <LessonCardList
+                      lessons={group.lessons}
+                      trackSlug={track.slug}
+                      highlightFirst={groupIdx === 0}
+                    />
+                  )}
+                </section>
+              );
+            })}
           </div>
 
           <aside className="rounded-2xl border border-border bg-card/85 p-6 space-y-3 lg:sticky lg:top-20">
@@ -307,8 +365,8 @@ export default async function TrackSyllabusPage({
               , then work through each follow-up lesson sequentially.
             </p>
             <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground pt-2">
-              Module 01 · {lessons.length}{" "}
-              {lessons.length === 1 ? "Note" : "Notes"}
+              Module {String(moduleGroups[0]?.moduleNumber ?? 1).padStart(2, "0")} ·{" "}
+              {lessons.length} {lessons.length === 1 ? "Note" : "Notes"}
             </p>
           </aside>
         </div>

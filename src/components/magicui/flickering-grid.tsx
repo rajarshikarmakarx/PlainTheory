@@ -76,20 +76,20 @@ export const FlickeringGrid: React.FC<FlickeringGridProps> = ({
   }, [color, resolveColor]);
 
   const memoizedColor = useMemo(() => {
-    const toRGBA = (colorValue: string) => {
+    const toRGB = (colorValue: string) => {
       if (typeof window === "undefined") {
-        return "rgba(0, 0, 0,";
+        return "rgb(0, 0, 0)";
       }
       const canvas = document.createElement("canvas");
       canvas.width = canvas.height = 1;
       const ctx = canvas.getContext("2d");
-      if (!ctx) return "rgba(0, 0, 0,";
+      if (!ctx) return "rgb(0, 0, 0)";
       ctx.fillStyle = colorValue;
       ctx.fillRect(0, 0, 1, 1);
       const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data);
-      return `rgba(${r}, ${g}, ${b},`;
+      return `rgb(${r}, ${g}, ${b})`;
     };
-    return toRGBA(resolvedColor);
+    return toRGB(resolvedColor);
   }, [resolvedColor]);
 
   const setupCanvas = useCallback(
@@ -134,20 +134,32 @@ export const FlickeringGrid: React.FC<FlickeringGridProps> = ({
       dpr: number
     ) => {
       ctx.clearRect(0, 0, w, h);
-      for (let i = 0; i < cols; i++) {
-        for (let j = 0; j < rows; j++) {
-          const opacity = squares[i * rows + j];
-          ctx.fillStyle = `${memoizedColor}${opacity})`;
-          ctx.fillRect(
-            i * (squareSize + gridGap) * dpr,
-            j * (squareSize + gridGap) * dpr,
-            squareSize * dpr,
-            squareSize * dpr
-          );
+      if (maxOpacity <= 0 || cols <= 0 || rows <= 0) return;
+
+      const BUCKETS = 12;
+      const step = (squareSize + gridGap) * dpr;
+      const size = squareSize * dpr;
+      ctx.fillStyle = memoizedColor;
+
+      // Batch squares into opacity buckets to avoid thousands of fillStyle/fillRect calls per frame
+      for (let b = 1; b <= BUCKETS; b++) {
+        ctx.globalAlpha = (b / BUCKETS) * maxOpacity;
+        ctx.beginPath();
+        for (let i = 0; i < cols; i++) {
+          const x = i * step;
+          const colOffset = i * rows;
+          for (let j = 0; j < rows; j++) {
+            const bucket = Math.ceil((squares[colOffset + j] / maxOpacity) * BUCKETS);
+            if (bucket === b) {
+              ctx.rect(x, j * step, size, size);
+            }
+          }
         }
+        ctx.fill();
       }
+      ctx.globalAlpha = 1;
     },
-    [memoizedColor, squareSize, gridGap]
+    [memoizedColor, squareSize, gridGap, maxOpacity]
   );
 
   useEffect(() => {
@@ -175,6 +187,10 @@ export const FlickeringGrid: React.FC<FlickeringGridProps> = ({
     const FRAME_INTERVAL_MS = 66;
     const animate = (time: number) => {
       if (!isInView) return;
+      if (document.hidden) {
+        animationFrameId = requestAnimationFrame(animate);
+        return;
+      }
 
       if (time - lastDrawTime >= FRAME_INTERVAL_MS) {
         const deltaTime = lastTime ? (time - lastTime) / 1000 : 0.066;

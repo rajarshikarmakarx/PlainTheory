@@ -104,6 +104,9 @@
               <button id="new-post-btn" class="btn btn-primary btn-sm" style="flex: 1" type="button">
                 + New Lesson
               </button>
+              <button id="modules-btn" class="btn btn-sm" type="button" title="Reorder modules & subsections">
+                Modules
+              </button>
             </div>
             <input
               id="search-input"
@@ -117,32 +120,72 @@
 
         <main class="main-area">
           <section class="meta-panel">
-            <div class="meta-field col-4">
+            <div class="meta-field span-5">
               <label for="post-title">Title</label>
               <input id="post-title" class="input" type="text" placeholder="Virtual Memory & Paging" />
             </div>
-            <div class="meta-field col-3">
+            <div class="meta-field span-4">
               <label for="post-slug">Slug (URL)</label>
               <input id="post-slug" class="input" type="text" placeholder="virtual-memory" />
             </div>
-            <div class="meta-field col-2">
+            <div class="meta-field span-3">
               <label for="post-track">Partition (Track)</label>
               <select id="post-track" class="select"></select>
             </div>
-            <div class="meta-field col-2">
+            <div class="meta-field span-5">
               <label for="post-module">Module</label>
-              <input id="post-module" class="input" type="text" placeholder="Memory Virtualization" />
+              <div class="combobox" id="module-combobox">
+                <input
+                  id="post-module"
+                  class="input combobox-input"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Regression Algorithms"
+                />
+                <button
+                  id="module-dropdown-btn"
+                  class="combobox-toggle"
+                  type="button"
+                  aria-label="Show available modules"
+                  aria-expanded="false"
+                >▾</button>
+                <div id="module-dropdown" class="combobox-menu hidden" role="listbox"></div>
+              </div>
             </div>
-            <div class="meta-field col-1">
-              <label for="post-order">Order</label>
-              <input id="post-order" class="input" type="number" min="1" value="1" />
+            <div class="meta-field span-2">
+              <label for="post-module-order" title="Optional module number/order">Mod #</label>
+              <input id="post-module-order" class="input" type="number" min="1" placeholder="auto" />
+            </div>
+            <div class="meta-field span-3">
+              <label for="post-subsection">Subsection (optional)</label>
+              <div class="combobox" id="subsection-combobox">
+                <input
+                  id="post-subsection"
+                  class="input combobox-input"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Leave blank for none"
+                />
+                <button
+                  id="subsection-dropdown-btn"
+                  class="combobox-toggle"
+                  type="button"
+                  aria-label="Show available subsections"
+                  aria-expanded="false"
+                >▾</button>
+                <div id="subsection-dropdown" class="combobox-menu hidden" role="listbox"></div>
+              </div>
+            </div>
+            <div class="meta-field span-2">
+              <label for="post-subsection-order" title="Optional subsection number/order">Sub #</label>
+              <input id="post-subsection-order" class="input" type="number" min="1" placeholder="auto" />
             </div>
 
-            <div class="meta-field col-4">
+            <div class="meta-field span-6">
               <label for="post-summary">Summary</label>
               <input id="post-summary" class="input" type="text" placeholder="Concise summary for syllabus & SEO..." />
             </div>
-            <div class="meta-field col-3">
+            <div class="meta-field span-6">
               <label for="post-image">Thumbnail URL (optional)</label>
               <div class="inline-row">
                 <input id="post-image" class="input" type="text" placeholder="/media/os/..." />
@@ -150,7 +193,7 @@
                 <input id="thumb-file-input" type="file" accept="image/*" class="hidden" />
               </div>
             </div>
-            <div class="meta-field col-2">
+            <div class="meta-field span-3">
               <label for="post-level">Level</label>
               <select id="post-level" class="select">
                 <option value="Foundational">Foundational</option>
@@ -159,18 +202,22 @@
                 <option value="Advanced">Advanced</option>
               </select>
             </div>
-            <div class="meta-field col-1">
+            <div class="meta-field span-2">
+              <label for="post-order">Order</label>
+              <input id="post-order" class="input" type="number" min="1" value="1" />
+            </div>
+            <div class="meta-field span-3">
               <label for="post-date">Published</label>
               <input id="post-date" class="input" type="date" />
             </div>
-            <div class="meta-field col-1">
+            <div class="meta-field span-2">
               <label for="post-ext">Format</label>
               <select id="post-ext" class="select">
                 <option value="md">.md</option>
                 <option value="mdx">.mdx</option>
               </select>
             </div>
-            <div class="meta-field col-1">
+            <div class="meta-field span-2">
               <label>Status</label>
               <label class="checkbox-row">
                 <input id="post-draft" type="checkbox" />
@@ -319,6 +366,23 @@
             <button id="track-confirm-btn" class="btn btn-primary" type="submit">Create Track</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Reorder Modules & Subsections Modal -->
+    <div id="modules-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <p class="modal-eyebrow">Syllabus Structure</p>
+        <h2 id="modules-modal-title">Module &amp; Subsection Order</h2>
+        <p class="auth-sub" style="margin-bottom: 12px">
+          Edit module numbers or reorder modules and subsections for this partition.
+        </p>
+        <div id="modules-order-list" class="modules-order-list"></div>
+        <p id="modules-error" class="error-msg hidden"></p>
+        <div class="modal-actions">
+          <button id="modules-cancel-btn" class="btn" type="button">Cancel</button>
+          <button id="modules-save-btn" class="btn btn-primary" type="button">Save Order</button>
+        </div>
       </div>
     </div>
 

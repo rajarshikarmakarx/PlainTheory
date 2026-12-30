@@ -9,6 +9,7 @@ import {
   getLesson,
   getLessonsForTrack,
   getLessonStaticParams,
+  getLessonSubsectionInfo,
   getTrackBySlug,
   getTracks,
   groupLessonsByModule,
@@ -99,21 +100,34 @@ export default async function LessonReaderPage({
   }));
 
   const trackLessons = getLessonsForTrack(track.slug);
-  const moduleGroups = groupLessonsByModule(trackLessons).map((g) => ({
+  const rawModuleGroups = groupLessonsByModule(trackLessons, track.modules);
+  const toSidebarLesson = (l: (typeof trackLessons)[number]) => ({
+    slug: l.slug,
+    title: l.title,
+    order: l.order,
+  });
+
+  const moduleGroups = rawModuleGroups.map((g) => ({
     module: g.module,
-    lessons: g.lessons.map((l) => ({
-      slug: l.slug,
-      title: l.title,
-      order: l.order,
+    lessons: g.lessons.map(toSidebarLesson),
+    subsections: g.subsections.map((s) => ({
+      subsection: s.subsection,
+      code: s.code,
+      title: s.title,
+      lessons: s.lessons.map(toSidebarLesson),
     })),
   }));
 
-  const currentIdx = trackLessons.findIndex((l) => l.slug === lesson.slug);
-  const previousLesson = currentIdx > 0 ? trackLessons[currentIdx - 1] : null;
+  const orderedLessons = rawModuleGroups.flatMap((g) =>
+    g.subsections.flatMap((s) => s.lessons)
+  );
+  const currentIdx = orderedLessons.findIndex((l) => l.slug === lesson.slug);
+  const previousLesson = currentIdx > 0 ? orderedLessons[currentIdx - 1] : null;
   const nextLesson =
-    currentIdx >= 0 && currentIdx < trackLessons.length - 1
-      ? trackLessons[currentIdx + 1]
+    currentIdx >= 0 && currentIdx < orderedLessons.length - 1
+      ? orderedLessons[currentIdx + 1]
       : null;
+  const subsectionInfo = getLessonSubsectionInfo(rawModuleGroups, lesson.slug);
 
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
@@ -183,6 +197,12 @@ export default async function LessonReaderPage({
               <span className="inline-flex items-center rounded-md border border-olive-border bg-olive-pill px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-accent-lime">
                 {lesson.module}
               </span>
+              {subsectionInfo && (
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-olive-border/70 bg-card px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground/90">
+                  <span className="text-accent-lime">{subsectionInfo.code}</span>
+                  <span>{subsectionInfo.title}</span>
+                </span>
+              )}
               {lesson.level && (
                 <span className="inline-flex items-center rounded-md border border-border bg-card px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
                   {lesson.level}

@@ -119,6 +119,69 @@ function deriveLessonSlug(fileName) {
   return fileName.replace(/\.(md|mdx)$/i, "").replace(/^\d+-/, "");
 }
 
+function compareRank(a, b) {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
+function normalizeTrackModules(trackModules) {
+  const moduleIndex = new Map();
+  const moduleNumberMap = new Map();
+  const subsectionIndex = new Map();
+  if (!Array.isArray(trackModules)) {
+    return { moduleIndex, moduleNumberMap, subsectionIndex };
+  }
+  trackModules.forEach((entry, idx) => {
+    const name = String(typeof entry === "string" ? entry : entry?.name || "").trim();
+    if (!name) return;
+    if (!moduleIndex.has(name)) {
+      moduleIndex.set(name, idx);
+    }
+    if (
+      entry &&
+      typeof entry !== "string" &&
+      typeof entry.number === "number" &&
+      Number.isFinite(entry.number) &&
+      entry.number > 0 &&
+      !moduleNumberMap.has(name)
+    ) {
+      moduleNumberMap.set(name, Math.floor(entry.number));
+    }
+    if (entry && typeof entry !== "string" && Array.isArray(entry.subsections)) {
+      const subMap = subsectionIndex.get(name) ?? new Map();
+      entry.subsections.forEach((subName, subIdx) => {
+        const trimmedSub = String(subName || "").trim();
+        if (trimmedSub && !subMap.has(trimmedSub)) {
+          subMap.set(trimmedSub, subIdx);
+        }
+      });
+      subsectionIndex.set(name, subMap);
+    }
+  });
+  return { moduleIndex, moduleNumberMap, subsectionIndex };
+}
+
+function parseModuleNumber(moduleName, fallbackNumber) {
+  const match = String(moduleName || "").match(
+    /^(?:Module\s+)?0*(\d+)(?:\s*[.:]\s+|\s+[-–]\s+)/i
+  );
+  if (match) {
+    const parsed = Number(match[1]);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return fallbackNumber;
+}
+
+function formatSubsectionLabel(rawSubsection, moduleNumber, subNumber) {
+  const trimmed = String(rawSubsection || "").trim();
+  if (!trimmed) return undefined;
+  const match = trimmed.match(/^(\d+(?:\.\d+)+)(?:\s*[-–:.]\s*|\s+)(.+)$/);
+  if (match) {
+    return `${match[1]} ${match[2].trim()}`;
+  }
+  return `${moduleNumber}.${subNumber} ${trimmed}`;
+}
+
 async function generateSearchIndex() {
   await mkdir(path.dirname(OUTPUT_PATH), { recursive: true });
   await mkdir(CONTENT_DIR, { recursive: true });
@@ -153,6 +216,7 @@ async function generateSearchIndex() {
       level: trackMeta.level || "Core",
     });
 
+    const trackItems = [];
     const files = await readdir(trackDir, { withFileTypes: true });
     for (const file of files) {
       if (!file.isFile() || !/\.(md|mdx)$/i.test(file.name)) continue;
@@ -161,7 +225,7 @@ async function generateSearchIndex() {
       if (data.draft === true) continue;
 
       const slug = deriveLessonSlug(file.name);
-      items.push({
+      trackItems.push({
         id: `${trackMeta.slug}/${slug}`,
         title: String(data.title || slug),
         track: trackMeta.slug,
@@ -170,6 +234,15 @@ async function generateSearchIndex() {
         slug,
         url: `/${trackMeta.slug}/${slug}`,
         module: String(data.module || "General"),
+        moduleOrder:
+          typeof data.moduleOrder === "number" && Number.isFinite(data.moduleOrder) && data.moduleOrder > 0
+            ? data.moduleOrder
+            : undefined,
+        rawSubsection: data.subsection ? String(data.subsection).trim() : "",
+        subsectionOrder:
+          typeof data.subsectionOrder === "number" && Number.isFinite(data.subsectionOrder) && data.subsectionOrder > 0
+            ? data.subsectionOrder
+            : undefined,
         order: Number(data.order || 0),
         level: String(data.level || trackMeta.level || "Core"),
         summary: String(data.summary || ""),
@@ -178,10 +251,111 @@ async function generateSearchIndex() {
         body: stripMarkdownBody(content),
       });
     }
+
+    trackItems.sort((a, b) => a.order - b.order);
+    const { moduleIndex, moduleNumberMap, subsectionIndex } =
+      normalizeTrackModules(trackMeta.modules);
+
+    const modGroups = new Map();
+    for (const item of trackItems) {
+      const list = modGroups.get(item.module) ?? [];
+      list.push(item);
+      modGroups.set(item.module, list);
+    }
+
+    const orderedModules = Array.from(modGroups.entries())
+      .map(([moduleName, modItems]) => {
+        const configRank = moduleIndex.get(moduleName) ?? Infinity;
+        const configNum = moduleNumberMap.get(moduleName);
+        const explicitRanks = modItems
+          .map((i) => i.moduleOrder)
+          .filter((v) => typeof v === "number" && Number.isFinite(v) && v > 0);
+        const explicitModRank =
+          explicitRanks.length > 0 ? Math.min(...explicitRanks) : Infinity;
+        const effectiveModRank = Number.isFinite(explicitModRank)
+          ? Math.floor(explicitModRank)
+          : configNum ?? Infinity;
+        const minOrder = modItems[0]?.order ?? Infinity;
+        return { moduleName, modItems, configRank, effectiveModRank, minOrder };
+      })
+      .sort(
+        (a, b) =>
+          compareRank(a.effectiveModRank, b.effectiveModRank) ||
+          compareRank(a.configRank, b.configRank) ||
+          compareRank(a.minOrder, b.minOrder) ||
+          a.moduleName.localeCompare(b.moduleName)
+      );
+
+    let trackSequence = 0;
+    let nextAutoModNumber = 1;
+    orderedModules.forEach(({ moduleName, modItems, effectiveModRank }) => {
+      const modNum = Number.isFinite(effectiveModRank)
+        ? effectiveModRank
+        : parseModuleNumber(moduleName, nextAutoModNumber);
+      nextAutoModNumber = Math.max(nextAutoModNumber + 1, modNum + 1);
+      const subBuckets = new Map();
+      for (const item of modItems) {
+        const subKey = item.rawSubsection || "";
+        const list = subBuckets.get(subKey) ?? [];
+        list.push(item);
+        subBuckets.set(subKey, list);
+      }
+
+      const modSubIndex = subsectionIndex.get(moduleName);
+      const orderedSubs = Array.from(subBuckets.entries())
+        .map(([subKey, subItems]) => {
+          const configRank = subKey
+            ? modSubIndex?.get(subKey) ?? Infinity
+            : Infinity;
+          const explicitRanks = subItems
+            .map((i) => i.subsectionOrder)
+            .filter((v) => typeof v === "number" && Number.isFinite(v) && v > 0);
+          const explicitSubRank =
+            explicitRanks.length > 0 ? Math.min(...explicitRanks) : Infinity;
+          const minOrder = subItems[0]?.order ?? Infinity;
+          return { subKey, subItems, configRank, explicitSubRank, minOrder };
+        })
+        .sort(
+          (a, b) =>
+            compareRank(a.configRank, b.configRank) ||
+            compareRank(a.explicitSubRank, b.explicitSubRank) ||
+            compareRank(a.minOrder, b.minOrder) ||
+            a.subKey.localeCompare(b.subKey)
+        );
+
+      let nextAutoSubNumber = 1;
+      for (const { subKey, subItems, explicitSubRank } of orderedSubs) {
+        let subsectionLabel;
+        if (subKey) {
+          const subNumber = Number.isFinite(explicitSubRank)
+            ? Math.floor(explicitSubRank)
+            : nextAutoSubNumber;
+          nextAutoSubNumber = Math.max(nextAutoSubNumber + 1, subNumber + 1);
+          subsectionLabel = formatSubsectionLabel(subKey, modNum, subNumber);
+        }
+
+        for (const item of subItems) {
+          const {
+            rawSubsection: _r,
+            moduleOrder: _mo,
+            subsectionOrder: _so,
+            ...rest
+          } = item;
+          items.push({
+            ...rest,
+            _seq: trackSequence++,
+            ...(subsectionLabel ? { subsection: subsectionLabel } : {}),
+          });
+        }
+      }
+    });
   }
 
   tracks.sort((a, b) => a.order - b.order);
-  items.sort((a, b) => a.trackOrder - b.trackOrder || a.order - b.order);
+  items.sort((a, b) => a.trackOrder - b.trackOrder || a._seq - b._seq);
+  for (const item of items) {
+    delete item._seq;
+  }
 
   const payload = {
     generatedAt: new Date().toISOString(),

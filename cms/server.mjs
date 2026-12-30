@@ -262,6 +262,7 @@ async function listTracks() {
         summary: String(meta.summary || ""),
         icon: String(meta.icon || "book"),
         image: meta.image ? String(meta.image) : undefined,
+        ...(Array.isArray(meta.modules) ? { modules: meta.modules } : {}),
         lessonCount,
       });
     } catch {
@@ -327,6 +328,15 @@ async function listLessons(trackFilter = "") {
         filename: entry.name,
         title: String(data.title || slug),
         module: String(data.module || "General"),
+        moduleOrder:
+          typeof data.moduleOrder === "number" && data.moduleOrder > 0
+            ? data.moduleOrder
+            : undefined,
+        subsection: data.subsection ? String(data.subsection).trim() : "",
+        subsectionOrder:
+          typeof data.subsectionOrder === "number" && data.subsectionOrder > 0
+            ? data.subsectionOrder
+            : undefined,
         order: Number(data.order ?? 999),
         level: String(data.level || track.level || "Core"),
         publishedAt: String(data.publishedAt || ""),
@@ -517,8 +527,12 @@ async function handleApi(req, res, url) {
   }
 
   if (pathname.startsWith("/api/tracks/") && req.method === "PUT") {
-    const rawSlug = decodeURIComponent(pathname.slice("/api/tracks/".length)).trim().toLowerCase();
-    if (!SLUG_RE.test(rawSlug)) {
+    const rest = pathname.slice("/api/tracks/".length);
+    const parts = rest.split("/").filter(Boolean);
+    const rawSlug = decodeURIComponent(parts[0] || "").trim().toLowerCase();
+    const isModulesSubroute = parts.length === 2 && parts[1] === "modules";
+
+    if ((parts.length !== 1 && !isModulesSubroute) || !SLUG_RE.test(rawSlug)) {
       sendJson(res, 400, {
         error: "Track slug must be lowercase letters, numbers, and hyphens only.",
       });
@@ -532,14 +546,85 @@ async function handleApi(req, res, url) {
     }
 
     const metaPath = path.join(trackDir, "_track.json");
+    let existingMeta;
     try {
-      await stat(metaPath);
+      const rawExisting = await readFile(metaPath, "utf8");
+      existingMeta = JSON.parse(rawExisting);
     } catch {
       sendJson(res, 404, { error: `Track "${rawSlug}" not found.` });
       return;
     }
 
     const body = await readJsonBody(req);
+
+    if (isModulesSubroute) {
+      const incoming = Array.isArray(body.modules) ? body.modules : [];
+      const normalizedModules = [];
+      const moduleNumberByName = new Map();
+      for (const entry of incoming) {
+        const name = String(
+          typeof entry === "string" ? entry : entry?.name || ""
+        ).trim();
+        if (!name) continue;
+        const rawNum = Number(typeof entry === "object" && entry ? entry.number : undefined);
+        const modNum =
+          Number.isFinite(rawNum) && rawNum > 0 ? Math.floor(rawNum) : undefined;
+        if (modNum !== undefined) {
+          moduleNumberByName.set(name, modNum);
+        }
+        const subs = Array.isArray(entry?.subsections)
+          ? entry.subsections.map((s) => String(s || "").trim()).filter(Boolean)
+          : [];
+        if (modNum !== undefined || subs.length > 0) {
+          normalizedModules.push({
+            name,
+            ...(modNum !== undefined ? { number: modNum } : {}),
+            ...(subs.length > 0 ? { subsections: subs } : {}),
+          });
+        } else {
+          normalizedModules.push(name);
+        }
+      }
+
+      const trackData = {
+        ...existingMeta,
+        ...(normalizedModules.length > 0 ? { modules: normalizedModules } : {}),
+      };
+      if (normalizedModules.length === 0) {
+        delete trackData.modules;
+      }
+
+      await writeFile(metaPath, JSON.stringify(trackData, null, 2) + "\n", "utf8");
+
+      // Keep lesson-level moduleOrder consistent with saved module order/numbers
+      const trackFiles = await readdir(trackDir, { withFileTypes: true });
+      for (const entry of trackFiles) {
+        if (!entry.isFile() || !/\.(md|mdx)$/i.test(entry.name)) continue;
+        const filePath = path.join(trackDir, entry.name);
+        const raw = await readFile(filePath, "utf8");
+        const { data, content } = parseFrontmatterFile(raw);
+        const modName = String(data.module || "").trim();
+        if (!modName) continue;
+        const targetNum = moduleNumberByName.get(modName);
+        const currentNum =
+          typeof data.moduleOrder === "number" && data.moduleOrder > 0
+            ? data.moduleOrder
+            : undefined;
+        if (currentNum !== undefined && currentNum !== targetNum) {
+          const nextData = { ...data };
+          if (targetNum !== undefined) {
+            nextData.moduleOrder = targetNum;
+          } else {
+            delete nextData.moduleOrder;
+          }
+          await writeFile(filePath, serializeFrontmatterFile(nextData, content), "utf8");
+        }
+      }
+
+      sendJson(res, 200, { updated: true, modules: normalizedModules });
+      return;
+    }
+
     const title = String(body.title || "").trim();
     const order = Number(body.order || 1);
     const level = String(body.level || "Core").trim() || "Core";
@@ -565,6 +650,9 @@ async function handleApi(req, res, url) {
       summary,
       icon,
       ...(image ? { image } : {}),
+      ...(Array.isArray(existingMeta.modules) && existingMeta.modules.length > 0
+        ? { modules: existingMeta.modules }
+        : {}),
     };
     await writeFile(metaPath, JSON.stringify(trackData, null, 2) + "\n", "utf8");
     sendJson(res, 200, { updated: true, track: { ...trackData, lessonCount } });
@@ -614,6 +702,15 @@ async function handleApi(req, res, url) {
           filename: found.filename,
           title: String(data.title || ""),
           module: String(data.module || ""),
+          moduleOrder:
+            typeof data.moduleOrder === "number" && data.moduleOrder > 0
+              ? data.moduleOrder
+              : "",
+          subsection: data.subsection ? String(data.subsection).trim() : "",
+          subsectionOrder:
+            typeof data.subsectionOrder === "number" && data.subsectionOrder > 0
+              ? data.subsectionOrder
+              : "",
           order: Number(data.order ?? 1),
           level: String(data.level || "Core"),
           publishedAt: String(data.publishedAt || ""),
@@ -644,6 +741,26 @@ async function handleApi(req, res, url) {
       const ext = body.ext === "mdx" ? "mdx" : "md";
       const title = String(body.title || "").trim();
       const moduleName = String(body.module || "").trim();
+      const rawModuleOrder = Number(body.moduleOrder);
+      const moduleOrder =
+        body.moduleOrder !== "" &&
+        body.moduleOrder !== undefined &&
+        body.moduleOrder !== null &&
+        Number.isFinite(rawModuleOrder) &&
+        rawModuleOrder > 0
+          ? Math.floor(rawModuleOrder)
+          : undefined;
+      const subsection = String(body.subsection || "").trim();
+      const rawSubOrder = Number(body.subsectionOrder);
+      const subsectionOrder =
+        subsection &&
+        body.subsectionOrder !== "" &&
+        body.subsectionOrder !== undefined &&
+        body.subsectionOrder !== null &&
+        Number.isFinite(rawSubOrder) &&
+        rawSubOrder > 0
+          ? Math.floor(rawSubOrder)
+          : undefined;
       const orderNum = Number(body.order ?? 1);
       const level = String(body.level || "").trim();
       const summary = String(body.summary || "").trim();
@@ -690,6 +807,9 @@ async function handleApi(req, res, url) {
       const frontmatterData = {
         title,
         module: moduleName,
+        ...(moduleOrder ? { moduleOrder } : {}),
+        ...(subsection ? { subsection } : {}),
+        ...(subsectionOrder ? { subsectionOrder } : {}),
         order: Number.isFinite(orderNum) && orderNum > 0 ? Math.floor(orderNum) : 1,
         ...(level ? { level } : {}),
         publishedAt,
@@ -706,6 +826,32 @@ async function handleApi(req, res, url) {
         return;
       }
       await writeFile(targetPath, fileContent, "utf8");
+
+      if (moduleOrder) {
+        const trackFiles = await readdir(trackDir, { withFileTypes: true });
+        for (const entry of trackFiles) {
+          if (!entry.isFile() || !/\.(md|mdx)$/i.test(entry.name)) continue;
+          if (entry.name === targetFilename) continue;
+          const siblingPath = path.join(trackDir, entry.name);
+          const rawSibling = await readFile(siblingPath, "utf8");
+          const parsedSibling = parseFrontmatterFile(rawSibling);
+          const sibMod = String(parsedSibling.data.module || "").trim();
+          const sibModOrder = parsedSibling.data.moduleOrder;
+          if (
+            sibMod === moduleName &&
+            typeof sibModOrder === "number" &&
+            sibModOrder > 0 &&
+            sibModOrder !== moduleOrder
+          ) {
+            const nextSibData = { ...parsedSibling.data, moduleOrder };
+            await writeFile(
+              siblingPath,
+              serializeFrontmatterFile(nextSibData, parsedSibling.content),
+              "utf8"
+            );
+          }
+        }
+      }
 
       sendJson(res, 200, {
         saved: true,

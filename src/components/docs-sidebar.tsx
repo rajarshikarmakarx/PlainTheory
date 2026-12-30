@@ -18,9 +18,65 @@ export interface SidebarLesson {
   order: number;
 }
 
+export interface SidebarSubsectionGroup {
+  subsection?: string;
+  code?: string;
+  title?: string;
+  lessons: SidebarLesson[];
+}
+
 export interface SidebarModuleGroup {
   module: string;
   lessons: SidebarLesson[];
+  subsections: SidebarSubsectionGroup[];
+}
+
+function SidebarLessonList({
+  lessons,
+  trackSlug,
+  activeLessonSlug,
+  indented = false,
+}: {
+  lessons: SidebarLesson[];
+  trackSlug: string;
+  activeLessonSlug: string;
+  indented?: boolean;
+}) {
+  return (
+    <ul
+      className={cn(
+        "space-y-1",
+        indented && "pl-2 border-l border-border/70 ml-1.5"
+      )}
+    >
+      {lessons.map((lesson) => {
+        const isActive = lesson.slug === activeLessonSlug;
+        return (
+          <li key={lesson.slug}>
+            <Link
+              href={`/${trackSlug}/${lesson.slug}`}
+              className={cn(
+                "flex items-start gap-2.5 rounded-lg border px-2.5 py-2 text-xs transition-colors",
+                isActive
+                  ? "bg-olive-surface border-olive-border text-foreground font-medium"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40"
+              )}
+            >
+              <span
+                className={cn(
+                  "font-mono text-[11px] tabular-nums shrink-0 mt-px",
+                  isActive ? "text-accent-lime" : "text-muted-foreground/70"
+                )}
+              >
+                {String(lesson.order).padStart(2, "0")}
+              </span>
+              <span className="leading-snug">{lesson.title}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 function SidebarContent({
@@ -70,43 +126,58 @@ function SidebarContent({
       </div>
 
       <nav aria-label="Track syllabus" className="space-y-5">
-        {moduleGroups.map((group) => (
-          <div key={group.module}>
-            <div className="px-1 mb-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-              {group.module}
-            </div>
-            <ul className="space-y-1">
-              {group.lessons.map((lesson) => {
-                const isActive = lesson.slug === activeLessonSlug;
-                return (
-                  <li key={lesson.slug}>
-                    <Link
-                      href={`/${currentTrack.slug}/${lesson.slug}`}
-                      className={cn(
-                        "flex items-start gap-2.5 rounded-lg border px-2.5 py-2 text-xs transition-colors",
-                        isActive
-                          ? "bg-olive-surface border-olive-border text-foreground font-medium"
-                          : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "font-mono text-[11px] tabular-nums shrink-0 mt-px",
-                          isActive
-                            ? "text-accent-lime"
-                            : "text-muted-foreground/70"
-                        )}
+        {moduleGroups.map((group) => {
+          const hasSubsections = group.subsections.some((s) =>
+            Boolean(s.subsection)
+          );
+          return (
+            <div key={group.module}>
+              <div className="px-1 mb-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                {group.module}
+              </div>
+              {hasSubsections ? (
+                <div className="space-y-3">
+                  {group.subsections.map((sub, subIdx) =>
+                    sub.subsection ? (
+                      <div
+                        key={sub.subsection}
+                        className="space-y-1.5"
                       >
-                        {String(lesson.order).padStart(2, "0")}
-                      </span>
-                      <span className="leading-snug">{lesson.title}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+                        <div className="flex items-baseline gap-1.5 px-1.5 pt-0.5 text-[11px] font-medium text-foreground/85">
+                          {sub.code && (
+                            <span className="font-mono text-[10px] text-accent-lime-muted tabular-nums shrink-0">
+                              {sub.code}
+                            </span>
+                          )}
+                          <span className="leading-snug">{sub.title}</span>
+                        </div>
+                        <SidebarLessonList
+                          lessons={sub.lessons}
+                          trackSlug={currentTrack.slug}
+                          activeLessonSlug={activeLessonSlug}
+                          indented
+                        />
+                      </div>
+                    ) : (
+                      <SidebarLessonList
+                        key={`ungrouped-${subIdx}`}
+                        lessons={sub.lessons}
+                        trackSlug={currentTrack.slug}
+                        activeLessonSlug={activeLessonSlug}
+                      />
+                    )
+                  )}
+                </div>
+              ) : (
+                <SidebarLessonList
+                  lessons={group.lessons}
+                  trackSlug={currentTrack.slug}
+                  activeLessonSlug={activeLessonSlug}
+                />
+              )}
+            </div>
+          );
+        })}
       </nav>
     </div>
   );

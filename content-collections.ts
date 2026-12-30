@@ -67,6 +67,15 @@ function deriveLessonSlug(fileName: string): string {
     .replace(/^\d+-/, "");
 }
 
+const trackModuleConfigSchema = z.union([
+  z.string(),
+  z.object({
+    name: z.string(),
+    number: z.number().optional(),
+    subsections: z.array(z.string()).optional(),
+  }),
+]);
+
 const tracks = defineCollection({
   name: "tracks",
   directory: "content",
@@ -80,6 +89,7 @@ const tracks = defineCollection({
     summary: z.string(),
     icon: z.string().optional(),
     image: z.string().optional(),
+    modules: z.array(trackModuleConfigSchema).optional(),
   }),
 });
 
@@ -90,6 +100,9 @@ const lessons = defineCollection({
   schema: z.object({
     title: z.string(),
     module: z.string(),
+    moduleOrder: z.number().optional(),
+    subsection: z.string().optional(),
+    subsectionOrder: z.number().optional(),
     order: z.number(),
     summary: z.string(),
     level: z.string().optional(),
@@ -102,6 +115,7 @@ const lessons = defineCollection({
   transform: async (document, context) => {
     const track = document._meta.directory.split("/")[0] || "general";
     const slug = deriveLessonSlug(document._meta.fileName);
+    const subsection = document.subsection?.trim() || undefined;
     const headings = extractHeadings(document.content);
     const readingMinutes = computeReadingMinutes(document.content);
 
@@ -125,6 +139,7 @@ const lessons = defineCollection({
 
     return {
       ...document,
+      subsection,
       track,
       slug,
       headings,

@@ -14,6 +14,8 @@ const state = {
   dirty: false,
   previewMode: "article",
   searchQuery: "",
+  modulesModalTrackSlug: null,
+  modulesModalItems: [],
 };
 
 const els = {
@@ -37,12 +39,22 @@ const els = {
   editTrackBtn: document.getElementById("edit-track-btn"),
   newTrackBtn: document.getElementById("new-track-btn"),
   newPostBtn: document.getElementById("new-post-btn"),
+  modulesBtn: document.getElementById("modules-btn"),
   searchInput: document.getElementById("search-input"),
   postList: document.getElementById("post-list"),
   title: document.getElementById("post-title"),
   slug: document.getElementById("post-slug"),
   track: document.getElementById("post-track"),
+  moduleCombobox: document.getElementById("module-combobox"),
   module: document.getElementById("post-module"),
+  moduleDropdownBtn: document.getElementById("module-dropdown-btn"),
+  moduleDropdown: document.getElementById("module-dropdown"),
+  moduleOrder: document.getElementById("post-module-order"),
+  subsectionCombobox: document.getElementById("subsection-combobox"),
+  subsection: document.getElementById("post-subsection"),
+  subsectionDropdownBtn: document.getElementById("subsection-dropdown-btn"),
+  subsectionDropdown: document.getElementById("subsection-dropdown"),
+  subsectionOrder: document.getElementById("post-subsection-order"),
   order: document.getElementById("post-order"),
   level: document.getElementById("post-level"),
   date: document.getElementById("post-date"),
@@ -86,6 +98,12 @@ const els = {
   trackError: document.getElementById("track-error"),
   trackCancelBtn: document.getElementById("track-cancel-btn"),
   trackConfirmBtn: document.getElementById("track-confirm-btn"),
+  modulesModal: document.getElementById("modules-modal"),
+  modulesModalTitle: document.getElementById("modules-modal-title"),
+  modulesOrderList: document.getElementById("modules-order-list"),
+  modulesError: document.getElementById("modules-error"),
+  modulesCancelBtn: document.getElementById("modules-cancel-btn"),
+  modulesSaveBtn: document.getElementById("modules-save-btn"),
   publishModal: document.getElementById("publish-modal"),
   gitFiles: document.getElementById("git-files"),
   commitMsg: document.getElementById("commit-msg"),
@@ -305,6 +323,17 @@ function updatePreview() {
   const trackObj = state.tracks.find((t) => t.slug === els.track.value);
   const trackLabel = trackObj ? trackObj.title : els.track.value || "Track";
   const moduleName = els.module.value.trim() || "General";
+  const modOrderNum = Number(els.moduleOrder.value);
+  const moduleBadge =
+    Number.isFinite(modOrderNum) && modOrderNum > 0
+      ? `M${String(Math.floor(modOrderNum)).padStart(2, "0")} · ${moduleName}`
+      : moduleName;
+  const subsectionName = els.subsection.value.trim();
+  const subOrderNum = Number(els.subsectionOrder.value);
+  const subsectionBadge =
+    subsectionName && Number.isFinite(subOrderNum) && subOrderNum > 0
+      ? `#${Math.floor(subOrderNum)} · ${subsectionName}`
+      : subsectionName;
   const level = els.level.value || "Core";
   const formattedDate = formatDateDisplay(els.date.value);
   const body = els.editor.value;
@@ -312,7 +341,8 @@ function updatePreview() {
 
   els.prevMetaBadges.innerHTML = "";
   [
-    { label: moduleName, accent: true },
+    { label: moduleBadge, accent: true },
+    ...(subsectionBadge ? [{ label: subsectionBadge, accent: false }] : []),
     { label: level, accent: false },
     { label: trackLabel, accent: false },
   ].forEach(({ label, accent }) => {
@@ -330,7 +360,9 @@ function updatePreview() {
   scheduleHighlight();
   renderMermaidBlocks();
 
-  els.cardPrevModule.textContent = moduleName;
+  els.cardPrevModule.textContent = subsectionBadge
+    ? `${moduleBadge} · ${subsectionBadge}`
+    : moduleBadge;
   els.cardPrevTitle.textContent = title;
   els.cardPrevSummary.textContent = els.summary.value.trim() || "Lesson summary...";
   els.cardPrevDate.textContent = formattedDate;
@@ -379,19 +411,326 @@ function renderTrackSelects() {
   }
 }
 
+let moduleComboboxCtrl = null;
+let subsectionComboboxCtrl = null;
+
+function compareRankCms(a, b) {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
+function getModuleMetaForTrack(trackSlug) {
+  const track = state.tracks.find((t) => t.slug === trackSlug);
+  const trackPosts = state.posts.filter((p) => p.track === trackSlug);
+  const models = track
+    ? buildTrackModulesModel(track, trackPosts)
+    : [];
+  const moduleOrderMap = new Map();
+  let nextAutoMod = 1;
+  models.forEach((m, idx) => {
+    const modNum = Number.isFinite(m.explicitNumber)
+      ? m.explicitNumber
+      : nextAutoMod;
+    nextAutoMod = Math.max(nextAutoMod + 1, modNum + 1);
+    moduleOrderMap.set(m.name, {
+      rank: idx,
+      moduleNumber: modNum,
+      explicitNumber: m.explicitNumber,
+      subsections: m.subsections,
+    });
+  });
+  return { models, moduleOrderMap };
+}
+
+function getAvailableModuleItems() {
+  const trackSlug = els.track.value;
+  const { models, moduleOrderMap } = getModuleMetaForTrack(trackSlug);
+  const items = models.map((m) => {
+    const info = moduleOrderMap.get(m.name);
+    const num = info?.moduleNumber;
+    return {
+      value: m.name,
+      badge: num ? `M${String(num).padStart(2, "0")}` : "",
+      explicitNumber: m.explicitNumber,
+    };
+  });
+
+  // Also include any module declared in track.modules that may not have posts yet
+  const track = state.tracks.find((t) => t.slug === trackSlug);
+  if (track && Array.isArray(track.modules)) {
+    for (const entry of track.modules) {
+      const name = String(typeof entry === "string" ? entry : entry?.name || "").trim();
+      if (!name || items.some((it) => it.value === name)) continue;
+      const num =
+        entry && typeof entry !== "string" && Number.isFinite(Number(entry.number)) && Number(entry.number) > 0
+          ? Math.floor(Number(entry.number))
+          : undefined;
+      items.push({
+        value: name,
+        badge: num ? `M${String(num).padStart(2, "0")}` : "",
+        explicitNumber: num,
+      });
+    }
+  }
+  return items;
+}
+
+function getAvailableSubsectionItems() {
+  const trackSlug = els.track.value;
+  const modName = els.module.value.trim();
+  const trackPosts = state.posts.filter((p) => p.track === trackSlug);
+  const { moduleOrderMap } = getModuleMetaForTrack(trackSlug);
+  const seen = new Map();
+
+  if (modName && moduleOrderMap.has(modName)) {
+    for (const sub of moduleOrderMap.get(modName).subsections) {
+      seen.set(sub, undefined);
+    }
+  }
+
+  for (const p of trackPosts) {
+    if (modName && (p.module || "").trim() !== modName) continue;
+    const sub = (p.subsection || "").trim();
+    if (!sub) continue;
+    const ord = Number(p.subsectionOrder);
+    const prev = seen.get(sub);
+    if (Number.isFinite(ord) && ord > 0) {
+      seen.set(sub, prev ? Math.min(prev, Math.floor(ord)) : Math.floor(ord));
+    } else if (!seen.has(sub)) {
+      seen.set(sub, undefined);
+    }
+  }
+
+  return Array.from(seen.entries()).map(([sub, ord]) => ({
+    value: sub,
+    badge: ord ? `#${ord}` : "",
+    explicitNumber: ord,
+  }));
+}
+
+function syncOrderPlaceholders() {
+  const trackSlug = els.track.value;
+  const modName = els.module.value.trim();
+  const { moduleOrderMap } = getModuleMetaForTrack(trackSlug);
+  const modInfo = modName ? moduleOrderMap.get(modName) : undefined;
+  els.moduleOrder.placeholder = modInfo?.explicitNumber
+    ? `auto (${modInfo.explicitNumber})`
+    : "auto";
+}
+
+function setupCombobox({ root, input, toggleBtn, menu, getItems, onSelect, entityLabel }) {
+  let isOpen = false;
+  let highlightedIdx = -1;
+  let currentFilterMode = false;
+
+  function close() {
+    if (!isOpen) return;
+    isOpen = false;
+    highlightedIdx = -1;
+    menu.classList.add("hidden");
+    toggleBtn.setAttribute("aria-expanded", "false");
+  }
+
+  function renderMenu() {
+    const allItems = getItems();
+    const rawQuery = input.value.trim();
+    const query = currentFilterMode ? rawQuery.toLowerCase() : "";
+    const filtered = query
+      ? allItems.filter((item) => item.value.toLowerCase().includes(query))
+      : allItems;
+
+    menu.innerHTML = "";
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "combobox-empty";
+      empty.textContent = rawQuery
+        ? `New ${entityLabel}: "${rawQuery}"`
+        : `No existing ${entityLabel}s in this partition yet.`;
+      menu.appendChild(empty);
+      highlightedIdx = -1;
+      return;
+    }
+
+    if (highlightedIdx >= filtered.length) {
+      highlightedIdx = filtered.length - 1;
+    }
+
+    filtered.forEach((item, idx) => {
+      const optBtn = document.createElement("button");
+      optBtn.type = "button";
+      optBtn.role = "option";
+      const isSelected = item.value === rawQuery;
+      optBtn.className = `combobox-option${isSelected ? " is-selected" : ""}${
+        idx === highlightedIdx ? " is-highlighted" : ""
+      }`;
+
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "combobox-option-label";
+      labelSpan.textContent = item.value;
+      optBtn.appendChild(labelSpan);
+
+      if (item.badge) {
+        const badgeSpan = document.createElement("span");
+        badgeSpan.className = "combobox-option-badge";
+        badgeSpan.textContent = item.badge;
+        optBtn.appendChild(badgeSpan);
+      }
+
+      optBtn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        selectItem(item);
+      });
+
+      menu.appendChild(optBtn);
+    });
+  }
+
+  function open({ filter = false } = {}) {
+    currentFilterMode = filter;
+    isOpen = true;
+    const allItems = getItems();
+    highlightedIdx = allItems.findIndex((item) => item.value === input.value.trim());
+    renderMenu();
+    menu.classList.remove("hidden");
+    toggleBtn.setAttribute("aria-expanded", "true");
+  }
+
+  function selectItem(item) {
+    input.value = item.value;
+    close();
+    if (onSelect) onSelect(item);
+  }
+
+  toggleBtn.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    if (isOpen) {
+      close();
+    } else {
+      input.focus();
+      open({ filter: false });
+    }
+  });
+
+  input.addEventListener("focus", () => {
+    open({ filter: false });
+  });
+
+  input.addEventListener("click", () => {
+    if (!isOpen) {
+      open({ filter: false });
+    }
+  });
+
+  input.addEventListener("input", () => {
+    open({ filter: true });
+  });
+
+  input.addEventListener("keydown", (e) => {
+    if (!isOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      open({ filter: false });
+      return;
+    }
+    if (!isOpen) return;
+
+    const optionBtns = menu.querySelectorAll(".combobox-option");
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (optionBtns.length > 0) {
+        highlightedIdx = (highlightedIdx + 1) % optionBtns.length;
+        renderMenu();
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (optionBtns.length > 0) {
+        highlightedIdx =
+          highlightedIdx <= 0 ? optionBtns.length - 1 : highlightedIdx - 1;
+        renderMenu();
+      }
+    } else if (e.key === "Enter" && highlightedIdx >= 0) {
+      const allItems = getItems();
+      const rawQuery = input.value.trim();
+      const query = currentFilterMode ? rawQuery.toLowerCase() : "";
+      const filtered = query
+        ? allItems.filter((item) => item.value.toLowerCase().includes(query))
+        : allItems;
+      const chosen = filtered[highlightedIdx];
+      if (chosen) {
+        e.preventDefault();
+        selectItem(chosen);
+      }
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!root.contains(e.target)) {
+      close();
+    }
+  });
+
+  return {
+    refresh: () => {
+      if (isOpen) renderMenu();
+    },
+    close,
+  };
+}
+
+function renderModuleAndSubsectionOptions() {
+  syncOrderPlaceholders();
+  moduleComboboxCtrl?.refresh();
+  subsectionComboboxCtrl?.refresh();
+}
+
 function renderSidebar() {
   const q = state.searchQuery.toLowerCase();
-  const filtered = state.posts.filter((p) => {
-    if (state.activeTrackFilter && p.track !== state.activeTrackFilter) {
-      return false;
+  const trackOrderMap = new Map(state.tracks.map((t) => [t.slug, t.order]));
+  const trackMetaCache = new Map();
+  const getMeta = (trackSlug) => {
+    if (!trackMetaCache.has(trackSlug)) {
+      trackMetaCache.set(trackSlug, getModuleMetaForTrack(trackSlug));
     }
-    return (
-      p.title.toLowerCase().includes(q) ||
-      p.slug.toLowerCase().includes(q) ||
-      p.module.toLowerCase().includes(q) ||
-      p.track.toLowerCase().includes(q)
-    );
-  });
+    return trackMetaCache.get(trackSlug);
+  };
+
+  const filtered = state.posts
+    .filter((p) => {
+      if (state.activeTrackFilter && p.track !== state.activeTrackFilter) {
+        return false;
+      }
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.slug.toLowerCase().includes(q) ||
+        p.module.toLowerCase().includes(q) ||
+        (p.subsection || "").toLowerCase().includes(q) ||
+        p.track.toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => {
+      const trackCmp = compareRankCms(
+        trackOrderMap.get(a.track) ?? 999,
+        trackOrderMap.get(b.track) ?? 999
+      );
+      if (trackCmp !== 0) return trackCmp;
+
+      const metaA = getMeta(a.track).moduleOrderMap.get(a.module || "General");
+      const metaB = getMeta(b.track).moduleOrderMap.get(b.module || "General");
+      const modCmp = compareRankCms(metaA?.rank ?? Infinity, metaB?.rank ?? Infinity);
+      if (modCmp !== 0) return modCmp;
+
+      const subList = metaA?.subsections || [];
+      const subIdxA = a.subsection ? subList.indexOf(a.subsection) : -1;
+      const subIdxB = b.subsection ? subList.indexOf(b.subsection) : -1;
+      const subRankA = subIdxA >= 0 ? subIdxA : Infinity;
+      const subRankB = subIdxB >= 0 ? subIdxB : Infinity;
+      const subCmp = compareRankCms(subRankA, subRankB);
+      if (subCmp !== 0) return subCmp;
+
+      return compareRankCms(a.order, b.order) || a.title.localeCompare(b.title);
+    });
 
   els.postList.innerHTML = "";
   if (filtered.length === 0) {
@@ -421,9 +760,16 @@ function renderSidebar() {
     titleEl.className = "post-item-title";
     titleEl.textContent = post.title;
 
+    const modInfo = getMeta(post.track).moduleOrderMap.get(post.module || "General");
+    const modPrefix = modInfo?.moduleNumber
+      ? `M${String(modInfo.moduleNumber).padStart(2, "0")} · `
+      : "";
+
     const subEl = document.createElement("div");
     subEl.className = "post-item-sub";
-    subEl.textContent = `${post.module}`;
+    subEl.textContent = post.subsection
+      ? `${modPrefix}${post.module} · ${post.subsection}`
+      : `${modPrefix}${post.module}`;
 
     const metaEl = document.createElement("div");
     metaEl.className = "post-item-meta";
@@ -471,7 +817,15 @@ function startNewPost() {
   els.title.value = "";
   els.slug.value = "";
   if (state.activeTrack) els.track.value = state.activeTrack;
-  els.module.value = trackPosts[trackPosts.length - 1]?.module || "Core Concepts";
+  const defaultMod = trackPosts[trackPosts.length - 1]?.module || "Core Concepts";
+  els.module.value = defaultMod;
+  const { moduleOrderMap } = getModuleMetaForTrack(els.track.value);
+  const defaultModInfo = moduleOrderMap.get(defaultMod);
+  els.moduleOrder.value = defaultModInfo?.explicitNumber
+    ? String(defaultModInfo.explicitNumber)
+    : "";
+  els.subsection.value = "";
+  els.subsectionOrder.value = "";
   els.order.value = String(nextOrder);
   els.level.value = "Core";
   els.date.value = todayIso();
@@ -484,6 +838,7 @@ function startNewPost() {
   els.deleteBtn.disabled = true;
 
   setDirty(false);
+  renderModuleAndSubsectionOptions();
   updatePreview();
   renderSidebar();
   els.title.focus();
@@ -504,6 +859,9 @@ async function loadPost(track, slug) {
   els.slug.value = post.slug;
   els.track.value = post.track;
   els.module.value = post.module;
+  els.moduleOrder.value = post.moduleOrder ? String(post.moduleOrder) : "";
+  els.subsection.value = post.subsection || "";
+  els.subsectionOrder.value = post.subsectionOrder ? String(post.subsectionOrder) : "";
   els.order.value = String(post.order || 1);
   els.level.value = post.level || "Core";
   els.date.value = post.publishedAt;
@@ -515,6 +873,7 @@ async function loadPost(track, slug) {
   els.deleteBtn.disabled = false;
 
   setDirty(false);
+  renderModuleAndSubsectionOptions();
   updatePreview();
   renderSidebar();
 }
@@ -527,6 +886,7 @@ async function refreshWorkspace(selectTarget = null) {
   state.tracks = tracks;
   state.posts = posts;
   renderTrackSelects();
+  renderModuleAndSubsectionOptions();
   renderSidebar();
 
   if (selectTarget) {
@@ -592,6 +952,9 @@ async function saveCurrentPost() {
           ext: els.ext.value,
           title,
           module: moduleName,
+          moduleOrder: els.moduleOrder.value.trim(),
+          subsection: els.subsection.value.trim(),
+          subsectionOrder: els.subsectionOrder.value.trim(),
           order: Number(els.order.value || 1),
           level: els.level.value,
           summary,
@@ -882,6 +1245,332 @@ async function submitTrackForm(e) {
     els.trackError.classList.remove("hidden");
   } finally {
     els.trackConfirmBtn.disabled = false;
+  }
+}
+
+function buildTrackModulesModel(track, trackPosts) {
+  const modIdxMap = new Map();
+  const modNumMap = new Map();
+  const subIdxMap = new Map();
+  if (Array.isArray(track.modules)) {
+    track.modules.forEach((entry, idx) => {
+      const name = String(typeof entry === "string" ? entry : entry?.name || "").trim();
+      if (!name) return;
+      if (!modIdxMap.has(name)) modIdxMap.set(name, idx);
+      if (
+        entry &&
+        typeof entry !== "string" &&
+        typeof entry.number === "number" &&
+        Number.isFinite(entry.number) &&
+        entry.number > 0 &&
+        !modNumMap.has(name)
+      ) {
+        modNumMap.set(name, Math.floor(entry.number));
+      }
+      if (entry && typeof entry !== "string" && Array.isArray(entry.subsections)) {
+        const sMap = new Map();
+        entry.subsections.forEach((s, sIdx) => {
+          const trimmed = String(s || "").trim();
+          if (trimmed && !sMap.has(trimmed)) sMap.set(trimmed, sIdx);
+        });
+        subIdxMap.set(name, sMap);
+      }
+    });
+  }
+
+  const byModule = new Map();
+  for (const post of trackPosts) {
+    const modName = post.module || "General";
+    const list = byModule.get(modName) || [];
+    list.push(post);
+    byModule.set(modName, list);
+  }
+
+  const orderedModules = Array.from(byModule.entries())
+    .map(([name, posts]) => {
+      const sorted = [...posts].sort((a, b) => a.order - b.order);
+      const cfgRank = modIdxMap.has(name) ? modIdxMap.get(name) : Infinity;
+      const cfgNum = modNumMap.get(name);
+      const modOrders = sorted
+        .map((p) => Number(p.moduleOrder))
+        .filter((v) => Number.isFinite(v) && v > 0);
+      const expRank = modOrders.length ? Math.min(...modOrders) : Infinity;
+      const effectiveRank = Number.isFinite(expRank)
+        ? Math.floor(expRank)
+        : cfgNum ?? Infinity;
+      const minOrder = sorted[0]?.order ?? Infinity;
+      return { name, posts: sorted, cfgRank, effectiveRank, minOrder };
+    })
+    .sort(
+      (a, b) =>
+        compareRankCms(a.effectiveRank, b.effectiveRank) ||
+        compareRankCms(a.cfgRank, b.cfgRank) ||
+        compareRankCms(a.minOrder, b.minOrder) ||
+        a.name.localeCompare(b.name)
+    );
+
+  return orderedModules.map(({ name, posts, effectiveRank }) => {
+    const sIdxMap = subIdxMap.get(name);
+    const bySub = new Map();
+    for (const p of posts) {
+      const sub = (p.subsection || "").trim();
+      if (!sub) continue;
+      const list = bySub.get(sub) || [];
+      list.push(p);
+      bySub.set(sub, list);
+    }
+
+    const subsections = Array.from(bySub.entries())
+      .map(([subName, subPosts]) => {
+        const cfgRank = sIdxMap?.has(subName) ? sIdxMap.get(subName) : Infinity;
+        const subOrders = subPosts
+          .map((p) => Number(p.subsectionOrder))
+          .filter((v) => Number.isFinite(v) && v > 0);
+        const expRank = subOrders.length ? Math.min(...subOrders) : Infinity;
+        const minOrder = subPosts[0]?.order ?? Infinity;
+        return { subName, cfgRank, expRank, minOrder };
+      })
+      .sort(
+        (a, b) =>
+          compareRankCms(a.cfgRank, b.cfgRank) ||
+          compareRankCms(a.expRank, b.expRank) ||
+          compareRankCms(a.minOrder, b.minOrder) ||
+          a.subName.localeCompare(b.subName)
+      )
+      .map((s) => s.subName);
+
+    const publishedCount = posts.filter((p) => !p.draft).length;
+    return {
+      name,
+      explicitNumber: Number.isFinite(effectiveRank) ? effectiveRank : undefined,
+      subsections,
+      lessonCount: posts.length,
+      publishedCount,
+    };
+  });
+}
+
+function sortModulesModalItems() {
+  state.modulesModalItems = state.modulesModalItems
+    .map((m, idx) => ({ m, idx }))
+    .sort((a, b) => {
+      const numA = Number.isFinite(a.m.explicitNumber) ? a.m.explicitNumber : Infinity;
+      const numB = Number.isFinite(b.m.explicitNumber) ? b.m.explicitNumber : Infinity;
+      return compareRankCms(numA, numB) || compareRankCms(a.idx, b.idx);
+    })
+    .map(({ m }) => m);
+}
+
+function renderModulesOrderList() {
+  els.modulesOrderList.innerHTML = "";
+  if (state.modulesModalItems.length === 0) {
+    const empty = document.createElement("div");
+    empty.style.fontSize = "12.5px";
+    empty.style.color = "var(--muted)";
+    empty.style.padding = "12px 4px";
+    empty.textContent = "No modules found in this partition yet.";
+    els.modulesOrderList.appendChild(empty);
+    return;
+  }
+
+  let nextAutoMod = 1;
+  state.modulesModalItems.forEach((mod, modIdx) => {
+    const isDraftOnly = mod.publishedCount === 0;
+    const effectiveModNum = Number.isFinite(mod.explicitNumber)
+      ? mod.explicitNumber
+      : nextAutoMod;
+    nextAutoMod = Math.max(nextAutoMod + 1, effectiveModNum + 1);
+
+    const card = document.createElement("div");
+    card.className = "module-order-card";
+
+    const row = document.createElement("div");
+    row.className = "module-order-row";
+
+    const label = document.createElement("div");
+    label.className = "module-order-label";
+
+    const numWrap = document.createElement("label");
+    numWrap.className = "module-num-edit";
+    numWrap.title = "Edit module number";
+    const numPrefix = document.createElement("span");
+    numPrefix.textContent = "M";
+    const numInput = document.createElement("input");
+    numInput.type = "number";
+    numInput.min = "1";
+    numInput.className = "module-num-input";
+    numInput.placeholder = String(effectiveModNum);
+    numInput.value = Number.isFinite(mod.explicitNumber)
+      ? String(mod.explicitNumber)
+      : String(effectiveModNum);
+    numInput.addEventListener("change", () => {
+      const raw = numInput.value.trim();
+      const parsed = Number(raw);
+      mod.explicitNumber =
+        raw !== "" && Number.isFinite(parsed) && parsed > 0
+          ? Math.floor(parsed)
+          : undefined;
+      sortModulesModalItems();
+      renderModulesOrderList();
+    });
+    numWrap.appendChild(numPrefix);
+    numWrap.appendChild(numInput);
+
+    const nameSpan = document.createElement("span");
+    nameSpan.textContent = mod.name;
+
+    label.appendChild(numWrap);
+    label.appendChild(nameSpan);
+    if (isDraftOnly) {
+      const draftTag = document.createElement("span");
+      draftTag.className = "tag tag-draft";
+      draftTag.textContent = "draft";
+      label.appendChild(draftTag);
+    }
+
+    const arrows = document.createElement("div");
+    arrows.className = "order-arrows";
+
+    const swapModules = (i, j) => {
+      const arr = state.modulesModalItems;
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+      if (arr.some((m) => Number.isFinite(m.explicitNumber))) {
+        arr.forEach((m, idx) => {
+          m.explicitNumber = idx + 1;
+        });
+      }
+      renderModulesOrderList();
+    };
+
+    const upBtn = document.createElement("button");
+    upBtn.type = "button";
+    upBtn.className = "btn btn-sm";
+    upBtn.textContent = "↑";
+    upBtn.disabled = modIdx === 0;
+    upBtn.addEventListener("click", () => swapModules(modIdx - 1, modIdx));
+
+    const downBtn = document.createElement("button");
+    downBtn.type = "button";
+    downBtn.className = "btn btn-sm";
+    downBtn.textContent = "↓";
+    downBtn.disabled = modIdx === state.modulesModalItems.length - 1;
+    downBtn.addEventListener("click", () => swapModules(modIdx, modIdx + 1));
+
+    arrows.appendChild(upBtn);
+    arrows.appendChild(downBtn);
+    row.appendChild(label);
+    row.appendChild(arrows);
+    card.appendChild(row);
+
+    if (mod.subsections.length > 0) {
+      const subList = document.createElement("div");
+      subList.className = "sub-order-list";
+
+      mod.subsections.forEach((subName, subIdx) => {
+        const subRow = document.createElement("div");
+        subRow.className = "sub-order-row";
+
+        const subLabel = document.createElement("div");
+        subLabel.className = "sub-order-label";
+
+        const subPill = document.createElement("span");
+        subPill.className = "order-num-pill";
+        subPill.textContent = `${effectiveModNum}.${subIdx + 1}`;
+
+        const subText = document.createElement("span");
+        subText.textContent = subName;
+
+        subLabel.appendChild(subPill);
+        subLabel.appendChild(subText);
+
+        const subArrows = document.createElement("div");
+        subArrows.className = "order-arrows";
+
+        const subUp = document.createElement("button");
+        subUp.type = "button";
+        subUp.className = "btn btn-sm";
+        subUp.textContent = "↑";
+        subUp.disabled = subIdx === 0;
+        subUp.addEventListener("click", () => {
+          const subs = mod.subsections;
+          [subs[subIdx - 1], subs[subIdx]] = [subs[subIdx], subs[subIdx - 1]];
+          renderModulesOrderList();
+        });
+
+        const subDown = document.createElement("button");
+        subDown.type = "button";
+        subDown.className = "btn btn-sm";
+        subDown.textContent = "↓";
+        subDown.disabled = subIdx === mod.subsections.length - 1;
+        subDown.addEventListener("click", () => {
+          const subs = mod.subsections;
+          [subs[subIdx], subs[subIdx + 1]] = [subs[subIdx + 1], subs[subIdx]];
+          renderModulesOrderList();
+        });
+
+        subArrows.appendChild(subUp);
+        subArrows.appendChild(subDown);
+        subRow.appendChild(subLabel);
+        subRow.appendChild(subArrows);
+        subList.appendChild(subRow);
+      });
+
+      card.appendChild(subList);
+    }
+
+    els.modulesOrderList.appendChild(card);
+  });
+}
+
+function openModulesModal() {
+  const targetSlug =
+    els.trackFilter.value || els.track.value || state.tracks[0]?.slug;
+  const track = state.tracks.find((t) => t.slug === targetSlug);
+  if (!track) {
+    showToast("No partition selected.");
+    return;
+  }
+  const trackPosts = state.posts.filter((p) => p.track === track.slug);
+  state.modulesModalTrackSlug = track.slug;
+  state.modulesModalItems = buildTrackModulesModel(track, trackPosts);
+  els.modulesModalTitle.textContent = `${track.title} · Modules`;
+  els.modulesError.classList.add("hidden");
+  renderModulesOrderList();
+  els.modulesModal.classList.remove("hidden");
+}
+
+async function saveModulesOrder() {
+  if (!state.modulesModalTrackSlug) return;
+  els.modulesError.classList.add("hidden");
+  els.modulesSaveBtn.disabled = true;
+  try {
+    await api(
+      `/api/tracks/${encodeURIComponent(state.modulesModalTrackSlug)}/modules`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          modules: state.modulesModalItems.map((m) => ({
+            name: m.name,
+            ...(Number.isFinite(m.explicitNumber)
+              ? { number: m.explicitNumber }
+              : {}),
+            subsections: m.subsections,
+          })),
+        }),
+      }
+    );
+    els.modulesModal.classList.add("hidden");
+    const prevTarget =
+      state.activeTrack && state.activeSlug
+        ? { track: state.activeTrack, slug: state.activeSlug }
+        : null;
+    await refreshWorkspace(prevTarget);
+    showToast("Saved module & subsection order");
+  } catch (err) {
+    els.modulesError.textContent = err.message;
+    els.modulesError.classList.remove("hidden");
+  } finally {
+    els.modulesSaveBtn.disabled = false;
   }
 }
 
@@ -1177,9 +1866,42 @@ els.slug.addEventListener("input", () => {
   setDirty(true);
 });
 
+moduleComboboxCtrl = setupCombobox({
+  root: els.moduleCombobox,
+  input: els.module,
+  toggleBtn: els.moduleDropdownBtn,
+  menu: els.moduleDropdown,
+  getItems: getAvailableModuleItems,
+  entityLabel: "module",
+  onSelect: (item) => {
+    els.moduleOrder.value = item.explicitNumber ? String(item.explicitNumber) : "";
+    renderModuleAndSubsectionOptions();
+    setDirty(true);
+    updatePreview();
+  },
+});
+
+subsectionComboboxCtrl = setupCombobox({
+  root: els.subsectionCombobox,
+  input: els.subsection,
+  toggleBtn: els.subsectionDropdownBtn,
+  menu: els.subsectionDropdown,
+  getItems: getAvailableSubsectionItems,
+  entityLabel: "subsection",
+  onSelect: (item) => {
+    els.subsectionOrder.value = item.explicitNumber ? String(item.explicitNumber) : "";
+    renderModuleAndSubsectionOptions();
+    setDirty(true);
+    updatePreview();
+  },
+});
+
 for (const field of [
   els.track,
   els.module,
+  els.moduleOrder,
+  els.subsection,
+  els.subsectionOrder,
   els.order,
   els.level,
   els.date,
@@ -1190,6 +1912,9 @@ for (const field of [
   els.editor,
 ]) {
   field.addEventListener("input", () => {
+    if (field === els.track || field === els.module) {
+      renderModuleAndSubsectionOptions();
+    }
     setDirty(true);
     updatePreview();
   });
@@ -1273,6 +1998,9 @@ els.modeCardBtn.addEventListener("click", () => {
 
 els.saveBtn.addEventListener("click", saveCurrentPost);
 els.deleteBtn.addEventListener("click", deleteCurrentPost);
+els.modulesBtn.addEventListener("click", openModulesModal);
+els.modulesCancelBtn.addEventListener("click", () => els.modulesModal.classList.add("hidden"));
+els.modulesSaveBtn.addEventListener("click", saveModulesOrder);
 els.publishBtn.addEventListener("click", openPublishModal);
 els.gitCancelBtn.addEventListener("click", () => els.publishModal.classList.add("hidden"));
 els.gitConfirmBtn.addEventListener("click", confirmPublish);

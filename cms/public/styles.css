@@ -504,7 +504,7 @@ code {
   background: var(--bg-subtle);
   padding: 11px 16px;
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: repeat(24, minmax(0, 1fr));
   gap: 8px 10px;
   flex-shrink: 0;
 }
@@ -516,6 +516,116 @@ code {
 .col-5 { grid-column: span 5; }
 .col-6 { grid-column: span 6; }
 .col-12 { grid-column: span 12; }
+
+.span-2 { grid-column: span 2; }
+.span-3 { grid-column: span 3; }
+.span-4 { grid-column: span 4; }
+.span-5 { grid-column: span 5; }
+.span-6 { grid-column: span 6; }
+
+.combobox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.combobox-input {
+  padding-right: 28px;
+}
+
+.combobox-toggle {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 11px;
+  transition: background 0.12s, color 0.12s;
+}
+
+.combobox-toggle:hover {
+  background: var(--olive-surface);
+  color: var(--fg);
+}
+
+.combobox-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: 320px;
+  max-height: 240px;
+  overflow-y: auto;
+  z-index: 40;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.combobox-option {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg);
+  border-radius: 7px;
+  padding: 6px 8px;
+  font-size: 12.5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.combobox-option:hover,
+.combobox-option.is-highlighted {
+  background: var(--olive-surface);
+  border-color: var(--olive-border);
+}
+
+.combobox-option.is-selected {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.combobox-option-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.combobox-option-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--panel-inset);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.combobox-empty {
+  padding: 7px 9px;
+  font-size: 12px;
+  color: var(--muted);
+}
 
 .meta-field {
   display: flex;
@@ -1076,6 +1186,108 @@ html.dark .shiki span {
   margin-top: 18px;
 }
 
+.modules-order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.module-order-card {
+  background: var(--panel-inset);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.module-order-row,
+.sub-order-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.module-order-label,
+.sub-order-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.sub-order-label {
+  font-weight: 500;
+  font-size: 12.5px;
+  color: var(--fg);
+}
+
+.order-num-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.module-num-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.module-num-input {
+  width: 42px;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+  padding: 1px 0;
+}
+
+.module-num-input:focus {
+  background: var(--olive-surface);
+  border-radius: 4px;
+}
+
+.sub-order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+  margin-left: 6px;
+}
+
+.order-arrows {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 /* Toast */
 .toast {
   position: fixed;
@@ -1118,7 +1330,8 @@ html.dark .shiki span {
   .meta-panel {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-  .col-4, .col-3, .col-2, .col-1 {
+  .col-4, .col-3, .col-2, .col-1,
+  .span-6, .span-5, .span-4, .span-3, .span-2 {
     grid-column: span 3;
   }
   .split-pane {
