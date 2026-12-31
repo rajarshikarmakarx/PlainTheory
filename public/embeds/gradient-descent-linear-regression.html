@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gradient Descent for Linear Regression</title>
+  <!--
+    Self-contained interactive simulation styled for PlainTheory.
+    Embed in an .mdx article with:
+    <iframe
+      src="/embeds/gradient-descent-linear-regression.html"
+      title="Interactive Gradient Descent Simulation for Linear Regression"
+      width="100%"
+      height="1040"
+      style={{ border: "1px solid #252923", borderRadius: "12px", background: "#111311" }}
+      loading="lazy"
+    />
+  -->
+  <style>
+    /* Scoped reset & PlainTheory dark olive/lime tokens */
+    .gd-sim-root,
+    .gd-sim-root *,
+    .gd-sim-root *::before,
+    .gd-sim-root *::after {
+      box-sizing: border-box;
+    }
+
+    .gd-sim-body {
+      margin: 0;
+      padding: 0;
+      background-color: #111311;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 14px 14px;
+    }
+
+    .gd-sim-root {
+      --gd-bg: #111311;
+      --gd-card: #161915;
+      --gd-surface: #121511;
+      --gd-inset: #0e100e;
+      --gd-border: #252923;
+      --gd-border-strong: #32382e;
+      --gd-text: #f0f2ed;
+      --gd-muted: #969d91;
+      --gd-lime: #c7ea58;
+      --gd-lime-hover: #d7f27a;
+      --gd-lime-muted: #a1bd48;
+      --gd-olive-surface: #182012;
+      --gd-olive-border: #334220;
+      --gd-olive-pill: #1f2914;
+      --gd-line: #e8f0f8;
+      --gd-best: #8b9687;
+      --gd-crimson: #f43f5e;
+      --gd-grid: #1c201a;
+      --gd-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --gd-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+      font-family: var(--gd-mono);
+      color: var(--gd-text);
+      background: transparent;
+      padding: 14px;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .gd-sim-layout {
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .gd-sim-panel {
+      background: var(--gd-card);
+      border: 1px solid var(--gd-border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+    }
+
+    .gd-sim-left {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .gd-sim-header {
+      border-bottom: 1px solid var(--gd-border);
+      padding-bottom: 12px;
+    }
+
+    .gd-sim-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gd-lime-muted);
+      margin: 0 0 6px 0;
+    }
+
+    .gd-sim-kicker-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gd-lime);
+      display: inline-block;
+    }
+
+    .gd-sim-title {
+      font-family: var(--gd-sans);
+      font-size: 17.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0 0 6px 0;
+      color: var(--gd-text);
+      line-height: 1.25;
+    }
+
+    .gd-sim-desc {
+      font-family: var(--gd-sans);
+      margin: 0;
+      font-size: 13px;
+      color: var(--gd-muted);
+      line-height: 1.55;
+    }
+
+    .gd-sim-desc strong {
+      font-family: var(--gd-mono);
+      font-weight: 600;
+      color: #d6dbd1;
+    }
+
+    .gd-sim-section-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--gd-muted);
+      margin: 0 0 8px 0;
+    }
+
+    .gd-sim-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .gd-sim-btn-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .gd-sim-btn {
+      font-family: var(--gd-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 10px;
+      min-height: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--gd-lime);
+      background: var(--gd-lime);
+      color: #111311;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.08s ease, opacity 0.14s ease;
+      touch-action: manipulation;
+      user-select: none;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .gd-sim-btn:hover:not(:disabled) {
+      background: var(--gd-lime-hover);
+      border-color: var(--gd-lime-hover);
+    }
+
+    .gd-sim-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .gd-sim-btn:focus-visible {
+      outline: 2px solid var(--gd-lime);
+      outline-offset: 2px;
+    }
+
+    .gd-sim-btn--secondary {
+      background: var(--gd-surface);
+      color: var(--gd-text);
+      border-color: var(--gd-border-strong);
+      font-weight: 600;
+    }
+
+    .gd-sim-btn--secondary:hover:not(:disabled) {
+      background: #1d211b;
+      border-color: #465040;
+    }
+
+    .gd-sim-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .gd-sim-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--gd-surface);
+      border: 1px solid var(--gd-border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .gd-sim-slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .gd-sim-slider-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .gd-sim-slider-name {
+      font-weight: 600;
+      color: var(--gd-text);
+    }
+
+    .gd-sim-slider-val {
+      font-weight: 600;
+      color: var(--gd-text);
+      background: #1a1e18;
+      border: 1px solid var(--gd-border-strong);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 12px;
+      min-width: 70px;
+      text-align: right;
+    }
+
+    .gd-sim-range {
+      --gd-fill: 50%;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        var(--gd-lime-muted) 0%,
+        var(--gd-lime-muted) var(--gd-fill),
+        #272b24 var(--gd-fill),
+        #272b24 100%
+      );
+      outline: none;
+      cursor: pointer;
+      margin: 5px 0;
+      touch-action: pan-y;
+    }
+
+    .gd-sim-range:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .gd-sim-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--gd-lime);
+      border: 2px solid #111311;
+      box-shadow: 0 0 0 2px rgba(199, 234, 88, 0.25);
+      cursor: pointer;
+    }
+
+    .gd-sim-range::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--gd-lime);
+      border: 2px solid #111311;
+      box-shadow: 0 0 0 2px rgba(199, 234, 88, 0.25);
+      cursor: pointer;
+    }
+
+    .gd-sim-range:focus-visible::-webkit-slider-thumb {
+      box-shadow: 0 0 0 4px rgba(199, 234, 88, 0.35);
+    }
+
+    .gd-sim-range-bounds {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--gd-muted);
+    }
+
+    .gd-sim-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .gd-sim-stat-card {
+      background: var(--gd-surface);
+      border: 1px solid var(--gd-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .gd-sim-stat-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gd-muted);
+      margin-bottom: 4px;
+    }
+
+    .gd-sim-stat-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gd-text);
+      word-break: break-word;
+    }
+
+    .gd-sim-stat-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .gd-sim-stat-value--lime {
+      color: var(--gd-lime);
+    }
+
+    .gd-sim-stat-value--best {
+      color: var(--gd-text);
+    }
+
+    .gd-sim-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--gd-muted);
+      padding-top: 2px;
+    }
+
+    .gd-sim-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--gd-olive-surface);
+      border: 1px solid var(--gd-olive-border);
+      font-size: 11px;
+      font-weight: 600;
+      color: #d9f58a;
+    }
+
+    .gd-sim-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gd-lime);
+    }
+
+    .gd-sim-status-dot--running {
+      background: var(--gd-lime);
+      box-shadow: 0 0 8px var(--gd-lime);
+    }
+
+    /* Right column */
+    .gd-sim-right {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .gd-sim-chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      margin-bottom: 10px;
+    }
+
+    .gd-sim-chart-title {
+      font-family: var(--gd-sans);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gd-text);
+      margin: 0;
+    }
+
+    .gd-sim-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .gd-sim-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--gd-text);
+      cursor: pointer;
+      user-select: none;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--gd-surface);
+      border: 1px solid var(--gd-border);
+      touch-action: manipulation;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .gd-sim-toggle:hover {
+      border-color: var(--gd-border-strong);
+      background: #1a1e18;
+    }
+
+    .gd-sim-toggle input {
+      accent-color: var(--gd-lime);
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .gd-sim-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--gd-muted);
+      margin-bottom: 8px;
+    }
+
+    .gd-sim-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .gd-sim-swatch-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gd-lime);
+      display: inline-block;
+    }
+
+    .gd-sim-swatch-line {
+      width: 16px;
+      height: 2.5px;
+      border-radius: 2px;
+      background: var(--gd-line);
+      display: inline-block;
+    }
+
+    .gd-sim-swatch-dashed {
+      width: 16px;
+      height: 0;
+      border-top: 2px dashed var(--gd-best);
+      display: inline-block;
+    }
+
+    .gd-sim-swatch-crimson {
+      width: 16px;
+      height: 2.5px;
+      border-radius: 2px;
+      background: var(--gd-crimson);
+      display: inline-block;
+    }
+
+    .gd-sim-svg-wrap {
+      width: 100%;
+      background: var(--gd-inset);
+      border: 1px solid var(--gd-border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .gd-sim-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      font-family: var(--gd-mono);
+    }
+
+    @media (max-width: 780px) {
+      .gd-sim-root {
+        padding: 10px;
+      }
+
+      .gd-sim-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .gd-sim-panel {
+        padding: 13px;
+      }
+
+      .gd-sim-btn {
+        min-height: 42px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body class="gd-sim-body">
+  <div id="gd-sim-embed" class="gd-sim-root" role="region" aria-label="Interactive Gradient Descent Simulation for Linear Regression">
+    <div class="gd-sim-layout">
+      <!-- LEFT COLUMN -->
+      <section class="gd-sim-panel gd-sim-left" aria-label="Controls and Parameters">
+        <header class="gd-sim-header">
+          <p class="gd-sim-kicker"><span class="gd-sim-kicker-dot" aria-hidden="true"></span>Interactive Simulation</p>
+          <h1 class="gd-sim-title">Linear Regression via Gradient Descent</h1>
+          <p class="gd-sim-desc">
+            Fits a line <strong>ŷ = b0 + b1·x</strong> to 30 noisy points by taking batch
+            gradient descent steps (learning rate <strong>0.02</strong>, unnormalized <em>x</em>)
+            to minimize Mean Squared Error.
+          </p>
+        </header>
+
+        <div>
+          <p class="gd-sim-section-label">Training Controls</p>
+          <div class="gd-sim-btn-grid">
+            <button type="button" class="gd-sim-btn" id="gd-btn-step-1">1 Step</button>
+            <button type="button" class="gd-sim-btn" id="gd-btn-step-25">25 Steps</button>
+            <button type="button" class="gd-sim-btn" id="gd-btn-step-100">100 Steps</button>
+          </div>
+          <div class="gd-sim-btn-row">
+            <button type="button" class="gd-sim-btn gd-sim-btn--secondary" id="gd-btn-new-data">New Data</button>
+            <button type="button" class="gd-sim-btn gd-sim-btn--secondary" id="gd-btn-reset">Reset</button>
+          </div>
+        </div>
+
+        <div class="gd-sim-controls">
+          <div class="gd-sim-slider-group">
+            <div class="gd-sim-slider-head">
+              <label class="gd-sim-slider-name" for="gd-slider-b0">Bias (b0)</label>
+              <span class="gd-sim-slider-val" id="gd-val-b0">5.000</span>
+            </div>
+            <input
+              type="range"
+              id="gd-slider-b0"
+              class="gd-sim-range"
+              min="-5"
+              max="10"
+              step="0.01"
+              value="5"
+              aria-label="Bias b0"
+            />
+            <div class="gd-sim-range-bounds"><span>-5</span><span>10</span></div>
+          </div>
+
+          <div class="gd-sim-slider-group">
+            <div class="gd-sim-slider-head">
+              <label class="gd-sim-slider-name" for="gd-slider-b1">Weight (b1)</label>
+              <span class="gd-sim-slider-val" id="gd-val-b1">0.100</span>
+            </div>
+            <input
+              type="range"
+              id="gd-slider-b1"
+              class="gd-sim-range"
+              min="-2"
+              max="4"
+              step="0.005"
+              value="0.1"
+              aria-label="Weight b1"
+            />
+            <div class="gd-sim-range-bounds"><span>-2</span><span>4</span></div>
+          </div>
+        </div>
+
+        <div class="gd-sim-stats" aria-live="polite">
+          <div class="gd-sim-stat-card">
+            <div class="gd-sim-stat-label">Current Equation</div>
+            <div class="gd-sim-stat-value" id="gd-eq-current">ŷ = 5.000 + 0.100x</div>
+          </div>
+          <div class="gd-sim-stat-row">
+            <div class="gd-sim-stat-card">
+              <div class="gd-sim-stat-label">Current MSE</div>
+              <div class="gd-sim-stat-value gd-sim-stat-value--lime" id="gd-mse-current">0.000</div>
+            </div>
+            <div class="gd-sim-stat-card">
+              <div class="gd-sim-stat-label">Best Possible MSE</div>
+              <div class="gd-sim-stat-value gd-sim-stat-value--best" id="gd-mse-best">0.000</div>
+            </div>
+          </div>
+          <div class="gd-sim-meta">
+            <span id="gd-iter-label">Iteration: 0</span>
+            <span class="gd-sim-status-pill">
+              <span class="gd-sim-status-dot" id="gd-status-dot"></span>
+              <span id="gd-status-text">Ready (lr = 0.02)</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN -->
+      <section class="gd-sim-right" aria-label="Charts">
+        <!-- TOP CHART: Scatter & Regression Line -->
+        <div class="gd-sim-panel">
+          <div class="gd-sim-chart-head">
+            <h2 class="gd-sim-chart-title">Data &amp; Regression Line</h2>
+            <div class="gd-sim-toggles">
+              <label class="gd-sim-toggle">
+                <input type="checkbox" id="gd-toggle-residuals" />
+                <span>Residuals</span>
+              </label>
+              <label class="gd-sim-toggle">
+                <input type="checkbox" id="gd-toggle-best" />
+                <span>Best-fit line</span>
+              </label>
+            </div>
+          </div>
+          <div class="gd-sim-legend">
+            <span class="gd-sim-legend-item"><span class="gd-sim-swatch-dot"></span>Data (n=30)</span>
+            <span class="gd-sim-legend-item"><span class="gd-sim-swatch-line"></span>Current fit</span>
+            <span class="gd-sim-legend-item" id="gd-legend-best" style="display: none;"><span class="gd-sim-swatch-dashed"></span>Least-squares fit</span>
+          </div>
+          <div class="gd-sim-svg-wrap">
+            <svg id="gd-scatter-svg" class="gd-sim-svg" viewBox="0 0 640 320" role="img" aria-label="Scatter plot and linear regression fit"></svg>
+          </div>
+        </div>
+
+        <!-- BOTTOM CHART: MSE vs Iteration -->
+        <div class="gd-sim-panel">
+          <div class="gd-sim-chart-head">
+            <h2 class="gd-sim-chart-title">Loss History (MSE vs. Iteration)</h2>
+          </div>
+          <div class="gd-sim-legend">
+            <span class="gd-sim-legend-item"><span class="gd-sim-swatch-crimson"></span>Training MSE</span>
+            <span class="gd-sim-legend-item"><span class="gd-sim-swatch-dashed"></span>Best possible MSE</span>
+          </div>
+          <div class="gd-sim-svg-wrap">
+            <svg id="gd-loss-svg" class="gd-sim-svg" viewBox="0 0 640 245" role="img" aria-label="Mean squared error over gradient descent iterations"></svg>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const root = document.getElementById("gd-sim-embed");
+      if (!root) return;
+
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const NUM_POINTS = 30;
+      const LEARNING_RATE = 0.02;
+      const INIT_B = 5.0;
+      const INIT_W = 0.1;
+
+      const els = {
+        btnStep1: root.querySelector("#gd-btn-step-1"),
+        btnStep25: root.querySelector("#gd-btn-step-25"),
+        btnStep100: root.querySelector("#gd-btn-step-100"),
+        btnNewData: root.querySelector("#gd-btn-new-data"),
+        btnReset: root.querySelector("#gd-btn-reset"),
+        sliderB0: root.querySelector("#gd-slider-b0"),
+        sliderB1: root.querySelector("#gd-slider-b1"),
+        valB0: root.querySelector("#gd-val-b0"),
+        valB1: root.querySelector("#gd-val-b1"),
+        eqCurrent: root.querySelector("#gd-eq-current"),
+        mseCurrent: root.querySelector("#gd-mse-current"),
+        mseBest: root.querySelector("#gd-mse-best"),
+        iterLabel: root.querySelector("#gd-iter-label"),
+        statusDot: root.querySelector("#gd-status-dot"),
+        statusText: root.querySelector("#gd-status-text"),
+        toggleResiduals: root.querySelector("#gd-toggle-residuals"),
+        toggleBest: root.querySelector("#gd-toggle-best"),
+        legendBest: root.querySelector("#gd-legend-best"),
+        scatterSvg: root.querySelector("#gd-scatter-svg"),
+        lossSvg: root.querySelector("#gd-loss-svg")
+      };
+
+      const state = {
+        points: [],
+        b: INIT_B,
+        w: INIT_W,
+        olsB: 0,
+        olsW: 0,
+        bestMSE: 0,
+        lossHistory: [],
+        yDomain: [0, 14],
+        isRunning: false,
+        rafId: null
+      };
+
+      function gaussianRandom() {
+        let u = 0;
+        let v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      }
+
+      function randRange(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function generateDataset(isInitial) {
+        const intercept = isInitial ? 1.0 : randRange(-1.0, 2.5);
+        const slope = isInitial ? 1.0 : randRange(0.45, 1.65);
+        const curveAmp = isInitial ? 0.8 : randRange(0.45, 1.45) * (Math.random() < 0.25 ? -1 : 1);
+        const curveFreq = isInitial ? 0.9 : randRange(0.65, 1.25);
+        const curvePhase = isInitial ? 0.0 : randRange(0, Math.PI);
+        const noiseStd = isInitial ? 0.8 : randRange(0.55, 1.15);
+
+        const pts = [];
+        for (let i = 0; i < NUM_POINTS; i++) {
+          const x = 1 + (i * 9) / (NUM_POINTS - 1);
+          const y =
+            intercept +
+            slope * x +
+            curveAmp * Math.sin(curveFreq * x + curvePhase) +
+            noiseStd * gaussianRandom();
+          pts.push({ x, y });
+        }
+        return pts;
+      }
+
+      function computeLeastSquares(pts) {
+        const n = pts.length;
+        let sumX = 0;
+        let sumY = 0;
+        for (let i = 0; i < n; i++) {
+          sumX += pts[i].x;
+          sumY += pts[i].y;
+        }
+        const meanX = sumX / n;
+        const meanY = sumY / n;
+
+        let num = 0;
+        let den = 0;
+        for (let i = 0; i < n; i++) {
+          const dx = pts[i].x - meanX;
+          num += dx * (pts[i].y - meanY);
+          den += dx * dx;
+        }
+        const w = den === 0 ? 0 : num / den;
+        const b = meanY - w * meanX;
+        const mse = computeMSE(pts, b, w);
+        return { b, w, mse };
+      }
+
+      function computeMSE(pts, b, w) {
+        const n = pts.length;
+        let total = 0;
+        for (let i = 0; i < n; i++) {
+          const err = b + w * pts[i].x - pts[i].y;
+          total += err * err;
+        }
+        return total / n;
+      }
+
+      function computeDataYDomain(pts) {
+        let minY = Infinity;
+        let maxY = -Infinity;
+        for (let i = 0; i < pts.length; i++) {
+          if (pts[i].y < minY) minY = pts[i].y;
+          if (pts[i].y > maxY) maxY = pts[i].y;
+        }
+        const span = Math.max(2, maxY - minY);
+        const pad = span * 0.16;
+        return [minY - pad, maxY + pad];
+      }
+
+      function stepGradientDescent() {
+        const pts = state.points;
+        const n = pts.length;
+        let gradB = 0;
+        let gradW = 0;
+        for (let i = 0; i < n; i++) {
+          const err = state.b + state.w * pts[i].x - pts[i].y;
+          gradB += err;
+          gradW += err * pts[i].x;
+        }
+        gradB *= 2 / n;
+        gradW *= 2 / n;
+
+        state.b -= LEARNING_RATE * gradB;
+        state.w -= LEARNING_RATE * gradW;
+
+        const mse = computeMSE(pts, state.b, state.w);
+        state.lossHistory.push(mse);
+      }
+
+      function formatEquation(b, w) {
+        const bStr = b.toFixed(3);
+        const sign = w >= 0 ? "+" : "-";
+        const wStr = Math.abs(w).toFixed(3);
+        return `ŷ = ${bStr} ${sign} ${wStr}x`;
+      }
+
+      function formatTick(val) {
+        if (Math.abs(val) < 1e-9) return "0";
+        if (Math.abs(val) >= 1000) return val.toFixed(0);
+        if (Math.abs(val) >= 10) return Number(val.toFixed(1)).toString();
+        if (Math.abs(val) >= 1) return Number(val.toFixed(2)).toString();
+        return Number(val.toFixed(3)).toString();
+      }
+
+      function niceTicks(min, max, targetCount) {
+        const span = max - min;
+        if (span <= 0 || !Number.isFinite(span)) return [min];
+        const rawStep = span / Math.max(2, targetCount);
+        const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+        const norm = rawStep / mag;
+        let stepMag = 1;
+        if (norm > 5) stepMag = 10;
+        else if (norm > 2) stepMag = 5;
+        else if (norm > 1) stepMag = 2;
+        const step = stepMag * mag;
+
+        const start = Math.ceil(min / step) * step;
+        const ticks = [];
+        for (let t = start; t <= max + step * 1e-6; t += step) {
+          ticks.push(Math.abs(t) < step * 1e-6 ? 0 : t);
+        }
+        return ticks;
+      }
+
+      function svgEl(tag, attrs, text) {
+        const el = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          for (const [k, v] of Object.entries(attrs)) {
+            el.setAttribute(k, String(v));
+          }
+        }
+        if (text !== undefined) {
+          el.textContent = text;
+        }
+        return el;
+      }
+
+      function syncSliders() {
+        const bMin = Number(els.sliderB0.min);
+        const bMax = Number(els.sliderB0.max);
+        const wMin = Number(els.sliderB1.min);
+        const wMax = Number(els.sliderB1.max);
+
+        const clampedB = Math.min(bMax, Math.max(bMin, state.b));
+        const clampedW = Math.min(wMax, Math.max(wMin, state.w));
+
+        els.sliderB0.value = String(clampedB);
+        els.sliderB1.value = String(clampedW);
+        els.sliderB0.style.setProperty("--gd-fill", `${((clampedB - bMin) / (bMax - bMin)) * 100}%`);
+        els.sliderB1.style.setProperty("--gd-fill", `${((clampedW - wMin) / (wMax - wMin)) * 100}%`);
+        els.valB0.textContent = state.b.toFixed(3);
+        els.valB1.textContent = state.w.toFixed(3);
+      }
+
+      function syncStats() {
+        const currentMSE = computeMSE(state.points, state.b, state.w);
+        els.eqCurrent.textContent = formatEquation(state.b, state.w);
+        els.mseCurrent.textContent = currentMSE.toFixed(4);
+        els.mseBest.textContent = state.bestMSE.toFixed(4);
+        els.iterLabel.textContent = `Iteration: ${Math.max(0, state.lossHistory.length - 1)}`;
+      }
+
+      function setRunningUI(running, remaining) {
+        state.isRunning = running;
+        els.btnStep1.disabled = running;
+        els.btnStep25.disabled = running;
+        els.btnStep100.disabled = running;
+        els.btnNewData.disabled = running;
+        els.btnReset.disabled = running;
+        els.sliderB0.disabled = running;
+        els.sliderB1.disabled = running;
+
+        if (running) {
+          els.statusDot.classList.add("gd-sim-status-dot--running");
+          els.statusText.textContent = `Training (${remaining} left)`;
+        } else {
+          els.statusDot.classList.remove("gd-sim-status-dot--running");
+          els.statusText.textContent = `Ready (lr = ${LEARNING_RATE})`;
+        }
+      }
+
+      function renderScatterChart() {
+        const svg = els.scatterSvg;
+        svg.textContent = "";
+
+        const W = 640;
+        const H = 320;
+        const pad = { top: 18, right: 20, bottom: 38, left: 50 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const xMin = 0.5;
+        const xMax = 10.5;
+        const [yMin, yMax] = state.yDomain;
+
+        const mapX = (x) => pad.left + ((x - xMin) / (xMax - xMin)) * plotW;
+        const mapY = (y) => pad.top + ((yMax - y) / (yMax - yMin)) * plotH;
+
+        const defs = svgEl("defs");
+        const clip = svgEl("clipPath", { id: "gd-scatter-clip" });
+        clip.appendChild(svgEl("rect", { x: pad.left, y: pad.top, width: plotW, height: plotH }));
+        defs.appendChild(clip);
+        svg.appendChild(defs);
+
+        // Gridlines & ticks
+        const xTicks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        const yTicks = niceTicks(yMin, yMax, 5);
+
+        const gridGroup = svgEl("g");
+        for (const xt of xTicks) {
+          const px = mapX(xt);
+          gridGroup.appendChild(
+            svgEl("line", {
+              x1: px,
+              y1: pad.top,
+              x2: px,
+              y2: pad.top + plotH,
+              stroke: "#1c201a",
+              "stroke-width": 1
+            })
+          );
+          gridGroup.appendChild(
+            svgEl(
+              "text",
+              {
+                x: px,
+                y: pad.top + plotH + 16,
+                "text-anchor": "middle",
+                "font-size": 11,
+                fill: "#969d91"
+              },
+              String(xt)
+            )
+          );
+        }
+
+        for (const yt of yTicks) {
+          const py = mapY(yt);
+          gridGroup.appendChild(
+            svgEl("line", {
+              x1: pad.left,
+              y1: py,
+              x2: pad.left + plotW,
+              y2: py,
+              stroke: "#1c201a",
+              "stroke-width": 1
+            })
+          );
+          gridGroup.appendChild(
+            svgEl(
+              "text",
+              {
+                x: pad.left - 8,
+                y: py + 4,
+                "text-anchor": "end",
+                "font-size": 11,
+                fill: "#969d91"
+              },
+              formatTick(yt)
+            )
+          );
+        }
+        svg.appendChild(gridGroup);
+
+        // Axes frame
+        svg.appendChild(
+          svgEl("rect", {
+            x: pad.left,
+            y: pad.top,
+            width: plotW,
+            height: plotH,
+            fill: "none",
+            stroke: "#2d332a",
+            "stroke-width": 1.2
+          })
+        );
+
+        // Axis labels
+        svg.appendChild(
+          svgEl(
+            "text",
+            {
+              x: pad.left + plotW / 2,
+              y: H - 6,
+              "text-anchor": "middle",
+              "font-size": 11.5,
+              "font-weight": 600,
+              fill: "#969d91"
+            },
+            "x"
+          )
+        );
+        svg.appendChild(
+          svgEl(
+            "text",
+            {
+              x: 14,
+              y: pad.top + plotH / 2,
+              "text-anchor": "middle",
+              "font-size": 11.5,
+              "font-weight": 600,
+              fill: "#969d91",
+              transform: `rotate(-90 14 ${pad.top + plotH / 2})`
+            },
+            "y"
+          )
+        );
+
+        const plotGroup = svgEl("g", { "clip-path": "url(#gd-scatter-clip)" });
+
+        // Residuals (optional)
+        if (els.toggleResiduals.checked) {
+          const resGroup = svgEl("g");
+          for (let i = 0; i < state.points.length; i++) {
+            const pt = state.points[i];
+            const yHat = state.b + state.w * pt.x;
+            resGroup.appendChild(
+              svgEl("line", {
+                x1: mapX(pt.x),
+                y1: mapY(pt.y),
+                x2: mapX(pt.x),
+                y2: mapY(yHat),
+                stroke: "#fb7185",
+                "stroke-opacity": 0.55,
+                "stroke-width": 1.4,
+                "stroke-dasharray": "3 2"
+              })
+            );
+          }
+          plotGroup.appendChild(resGroup);
+        }
+
+        // Best-fit reference line (optional)
+        const showBest = els.toggleBest.checked;
+        els.legendBest.style.display = showBest ? "inline-flex" : "none";
+        if (showBest) {
+          const yBest1 = state.olsB + state.olsW * xMin;
+          const yBest2 = state.olsB + state.olsW * xMax;
+          plotGroup.appendChild(
+            svgEl("line", {
+              x1: mapX(xMin),
+              y1: mapY(yBest1),
+              x2: mapX(xMax),
+              y2: mapY(yBest2),
+              stroke: "#8b9687",
+              "stroke-width": 2.1,
+              "stroke-dasharray": "7 5"
+            })
+          );
+        }
+
+        // Data points (PlainTheory lime)
+        const ptsGroup = svgEl("g");
+        for (let i = 0; i < state.points.length; i++) {
+          const pt = state.points[i];
+          ptsGroup.appendChild(
+            svgEl("circle", {
+              cx: mapX(pt.x),
+              cy: mapY(pt.y),
+              r: 4.5,
+              fill: "#c7ea58",
+              stroke: "#111311",
+              "stroke-width": 1.1
+            })
+          );
+        }
+        plotGroup.appendChild(ptsGroup);
+
+        // Current regression line (crisp light line)
+        const yCur1 = state.b + state.w * xMin;
+        const yCur2 = state.b + state.w * xMax;
+        plotGroup.appendChild(
+          svgEl("line", {
+            x1: mapX(xMin),
+            y1: mapY(yCur1),
+            x2: mapX(xMax),
+            y2: mapY(yCur2),
+            stroke: "#e8f0f8",
+            "stroke-width": 2.6,
+            "stroke-linecap": "round"
+          })
+        );
+
+        svg.appendChild(plotGroup);
+      }
+
+      function renderLossChart() {
+        const svg = els.lossSvg;
+        svg.textContent = "";
+
+        const W = 640;
+        const H = 245;
+        const pad = { top: 20, right: 24, bottom: 38, left: 56 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const hist = state.lossHistory;
+        const maxIter = Math.max(0, hist.length - 1);
+        const xMax = Math.max(10, maxIter);
+
+        let rawMin = state.bestMSE;
+        let rawMax = state.bestMSE;
+        for (let i = 0; i < hist.length; i++) {
+          if (hist[i] < rawMin) rawMin = hist[i];
+          if (hist[i] > rawMax) rawMax = hist[i];
+        }
+
+        const span = Math.max(0.5, rawMax - rawMin);
+        const yMin = Math.max(0, rawMin - span * 0.14);
+        const yMax = rawMax + span * 0.16;
+
+        const mapX = (iter) => pad.left + (iter / xMax) * plotW;
+        const mapY = (mse) => pad.top + ((yMax - mse) / (yMax - yMin)) * plotH;
+
+        const defs = svgEl("defs");
+        const clip = svgEl("clipPath", { id: "gd-loss-clip" });
+        clip.appendChild(svgEl("rect", { x: pad.left, y: pad.top, width: plotW, height: plotH }));
+        defs.appendChild(clip);
+        svg.appendChild(defs);
+
+        // Ticks & grid
+        const xTicks = niceTicks(0, xMax, 6).map((t) => Math.round(t));
+        const uniqueXTicks = Array.from(new Set(xTicks));
+        const yTicks = niceTicks(yMin, yMax, 4);
+
+        const gridGroup = svgEl("g");
+        for (const xt of uniqueXTicks) {
+          if (xt < 0 || xt > xMax) continue;
+          const px = mapX(xt);
+          gridGroup.appendChild(
+            svgEl("line", {
+              x1: px,
+              y1: pad.top,
+              x2: px,
+              y2: pad.top + plotH,
+              stroke: "#1c201a",
+              "stroke-width": 1
+            })
+          );
+          gridGroup.appendChild(
+            svgEl(
+              "text",
+              {
+                x: px,
+                y: pad.top + plotH + 16,
+                "text-anchor": "middle",
+                "font-size": 11,
+                fill: "#969d91"
+              },
+              String(xt)
+            )
+          );
+        }
+
+        for (const yt of yTicks) {
+          const py = mapY(yt);
+          gridGroup.appendChild(
+            svgEl("line", {
+              x1: pad.left,
+              y1: py,
+              x2: pad.left + plotW,
+              y2: py,
+              stroke: "#1c201a",
+              "stroke-width": 1
+            })
+          );
+          gridGroup.appendChild(
+            svgEl(
+              "text",
+              {
+                x: pad.left - 8,
+                y: py + 4,
+                "text-anchor": "end",
+                "font-size": 11,
+                fill: "#969d91"
+              },
+              formatTick(yt)
+            )
+          );
+        }
+        svg.appendChild(gridGroup);
+
+        // Plot frame
+        svg.appendChild(
+          svgEl("rect", {
+            x: pad.left,
+            y: pad.top,
+            width: plotW,
+            height: plotH,
+            fill: "none",
+            stroke: "#2d332a",
+            "stroke-width": 1.2
+          })
+        );
+
+        // Axis labels
+        svg.appendChild(
+          svgEl(
+            "text",
+            {
+              x: pad.left + plotW / 2,
+              y: H - 6,
+              "text-anchor": "middle",
+              "font-size": 11.5,
+              "font-weight": 600,
+              fill: "#969d91"
+            },
+            "Iteration"
+          )
+        );
+        svg.appendChild(
+          svgEl(
+            "text",
+            {
+              x: 14,
+              y: pad.top + plotH / 2,
+              "text-anchor": "middle",
+              "font-size": 11.5,
+              "font-weight": 600,
+              fill: "#969d91",
+              transform: `rotate(-90 14 ${pad.top + plotH / 2})`
+            },
+            "MSE"
+          )
+        );
+
+        const plotGroup = svgEl("g", { "clip-path": "url(#gd-loss-clip)" });
+
+        // Best possible MSE dashed line
+        const bestY = mapY(state.bestMSE);
+        plotGroup.appendChild(
+          svgEl("line", {
+            x1: pad.left,
+            y1: bestY,
+            x2: pad.left + plotW,
+            y2: bestY,
+            stroke: "#8b9687",
+            "stroke-width": 1.7,
+            "stroke-dasharray": "6 4"
+          })
+        );
+
+        const lastIdx = hist.length - 1;
+        const lastMSE = hist[lastIdx];
+        const lx = mapX(lastIdx);
+        const ly = mapY(lastMSE);
+        const placeLeft = lx > pad.left + plotW * 0.62;
+
+        // Best MSE inline label (placed on opposite horizontal side from latest MSE label)
+        const bestLabelX = placeLeft ? pad.left + 8 : pad.left + plotW - 6;
+        const bestLabelAnchor = placeLeft ? "start" : "end";
+        const bestLabelY = bestY > pad.top + 16 ? bestY - 6 : bestY + 13;
+        plotGroup.appendChild(
+          svgEl(
+            "text",
+            {
+              x: bestLabelX,
+              y: bestLabelY,
+              "text-anchor": bestLabelAnchor,
+              "font-size": 10.5,
+              "font-weight": 600,
+              fill: "#969d91",
+              style: "paint-order: stroke; stroke: #0e100e; stroke-width: 4px;"
+            },
+            `Best: ${state.bestMSE.toFixed(3)}`
+          )
+        );
+
+        // Crimson loss curve
+        if (hist.length > 1) {
+          let lineD = "";
+          for (let i = 0; i < hist.length; i++) {
+            const cmd = i === 0 ? "M" : "L";
+            lineD += `${cmd}${mapX(i).toFixed(2)},${mapY(hist[i]).toFixed(2)} `;
+          }
+          const areaD =
+            `${lineD}L${mapX(hist.length - 1).toFixed(2)},${(pad.top + plotH).toFixed(2)} ` +
+            `L${mapX(0).toFixed(2)},${(pad.top + plotH).toFixed(2)} Z`;
+
+          plotGroup.appendChild(
+            svgEl("path", {
+              d: areaD,
+              fill: "#f43f5e",
+              "fill-opacity": 0.12
+            })
+          );
+
+          plotGroup.appendChild(
+            svgEl("path", {
+              d: lineD,
+              fill: "none",
+              stroke: "#f43f5e",
+              "stroke-width": 2.5,
+              "stroke-linejoin": "round",
+              "stroke-linecap": "round"
+            })
+          );
+        }
+
+        // Latest MSE point & label
+        plotGroup.appendChild(
+          svgEl("circle", {
+            cx: lx,
+            cy: ly,
+            r: 4.5,
+            fill: "#f43f5e",
+            stroke: "#0e100e",
+            "stroke-width": 1.6
+          })
+        );
+
+        const labelX = placeLeft ? lx - 9 : lx + 9;
+        const anchor = placeLeft ? "end" : "start";
+        let labelY = ly - 8;
+        if (labelY < pad.top + 13) labelY = ly + 15;
+        if (labelY > pad.top + plotH - 6) labelY = pad.top + plotH - 6;
+
+        plotGroup.appendChild(
+          svgEl(
+            "text",
+            {
+              x: labelX,
+              y: labelY,
+              "text-anchor": anchor,
+              "font-size": 11.5,
+              "font-weight": 700,
+              fill: "#fb7185",
+              style: "paint-order: stroke; stroke: #0e100e; stroke-width: 4px;"
+            },
+            `MSE: ${lastMSE.toFixed(3)}`
+          )
+        );
+
+        svg.appendChild(plotGroup);
+      }
+
+      function renderAll() {
+        syncSliders();
+        syncStats();
+        renderScatterChart();
+        renderLossChart();
+      }
+
+      function resetModel(keepData) {
+        if (state.rafId !== null) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        setRunningUI(false, 0);
+
+        if (!keepData) {
+          state.points = generateDataset(false);
+          const ols = computeLeastSquares(state.points);
+          state.olsB = ols.b;
+          state.olsW = ols.w;
+          state.bestMSE = ols.mse;
+          state.yDomain = computeDataYDomain(state.points);
+        }
+
+        state.b = INIT_B;
+        state.w = INIT_W;
+        state.lossHistory = [computeMSE(state.points, state.b, state.w)];
+        renderAll();
+      }
+
+      function runSteps(count) {
+        if (state.isRunning || count <= 0) return;
+
+        if (count === 1) {
+          stepGradientDescent();
+          renderAll();
+          return;
+        }
+
+        let remaining = count;
+        const stepIntervalMs = count <= 30 ? 34 : 18;
+        let lastTick = performance.now();
+
+        setRunningUI(true, remaining);
+
+        function tick(now) {
+          if (now - lastTick >= stepIntervalMs) {
+            const due = Math.min(remaining, Math.max(1, Math.floor((now - lastTick) / stepIntervalMs)));
+            for (let i = 0; i < due; i++) {
+              stepGradientDescent();
+            }
+            remaining -= due;
+            lastTick = now;
+            renderAll();
+            if (remaining > 0) {
+              els.statusText.textContent = `Training (${remaining} left)`;
+            }
+          }
+
+          if (remaining > 0) {
+            state.rafId = requestAnimationFrame(tick);
+          } else {
+            state.rafId = null;
+            setRunningUI(false, 0);
+          }
+        }
+
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      function onSliderInput() {
+        if (state.isRunning) return;
+        state.b = Number(els.sliderB0.value);
+        state.w = Number(els.sliderB1.value);
+        if (state.lossHistory.length === 1) {
+          state.lossHistory[0] = computeMSE(state.points, state.b, state.w);
+        }
+        renderAll();
+      }
+
+      // Wire events
+      els.btnStep1.addEventListener("click", () => runSteps(1));
+      els.btnStep25.addEventListener("click", () => runSteps(25));
+      els.btnStep100.addEventListener("click", () => runSteps(100));
+      els.btnNewData.addEventListener("click", () => {
+        if (state.isRunning) return;
+        resetModel(false);
+      });
+      els.btnReset.addEventListener("click", () => {
+        if (state.isRunning) return;
+        resetModel(true);
+      });
+
+      els.sliderB0.addEventListener("input", onSliderInput);
+      els.sliderB1.addEventListener("input", onSliderInput);
+
+      els.toggleResiduals.addEventListener("change", renderScatterChart);
+      els.toggleBest.addEventListener("change", renderScatterChart);
+
+      // Initialize with default data equation and bad initial fit (b = 5, w = 0.1)
+      state.points = generateDataset(true);
+      const ols = computeLeastSquares(state.points);
+      state.olsB = ols.b;
+      state.olsW = ols.w;
+      state.bestMSE = ols.mse;
+      state.yDomain = computeDataYDomain(state.points);
+      state.b = INIT_B;
+      state.w = INIT_W;
+      state.lossHistory = [computeMSE(state.points, state.b, state.w)];
+      setRunningUI(false, 0);
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

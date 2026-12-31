@@ -1,0 +1,350 @@
+---
+title: "Linear Regression  - SImple Linear Regression using OLS"
+module: "Regression Algorithms"
+moduleOrder: 6
+subsection: "Linear Regression"
+order: 1
+level: "Core"
+publishedAt: "2026-12-31"
+updatedAt: "2026-12-31"
+summary: "Learn about the OLS method of Simple Linear Regression, including derivations and simulations."
+---
+Linear Regression is one of the very first algorithms that someone learns when they are set to learn Machine Learning. This is because of the fact that Linear Regression is one of the most simplest algorithms to understand and explain, both intuition wise and mathematically, and also the concepts used in this algorithm can be reused in some other algorithms too. 
+
+Linear Regression is of mainly four types, to name, 
+
+1. Simple Linear Regression
+2. Multiple Linear Regression
+3. Polynomial Regression
+4. Regularization
+
+Today, we are going to explore Simple Linear Regression. 
+
+# Simple Linear Regression
+
+Simple Linear Regression is an algorithm, applicable to datasets having one input column $(X)$ and One output column $(Y)$. For example the following placements dataset 
+
+
+![image](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/linear-regression-simple-linear-regression-using-ols/1798701108424-image.webp)
+
+Here, `cgpa` is the input column $(X)$, and `package` is the output column $(Y)$.
+
+If I make a plot of $X$ and $Y$ now for this data set it looks something like,  
+
+
+![image 1](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/linear-regression-simple-linear-regression-using-ols/1798701126452-image-1.webp)
+
+We can clearly observe the general trend here, it is sort of Linear, but not completely Linear. For a completely linear data example, see the following - 
+
+
+![image 2](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/linear-regression-simple-linear-regression-using-ols/1798701142299-image-2.webp)
+
+For the second, we can plot a simple straight line passing through all points easily, which is going to be $y = x+2$. But for the first one, there is no such simple straight line passing through all the points, thus we plot something called the **best fit** line. This is such a line that best summarizes the linear trend in a scatter plot by minimizing the vertical distances (errors) from the data points to the line, something like the following  
+
+
+![image 3](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/linear-regression-simple-linear-regression-using-ols/1798701166137-image-3.webp)
+
+Here the **best fit**  line has the following form 
+
+$$
+Y = wX + b \tag{1}
+$$
+
+Where $w$ is the weight or slope of the line, and $b$ is the $Y$  intercept of the line also called as the bias. Finding the weight anbd intercept is the main job of Linear Regression algorithm, if we know the equation of the best fit line, we could predict the $Y$ by giving $X$ as an input.  
+
+Thus, Linear Regression is an algorithm, which finds the $w$ and $b$ for a given set of ‘sort of linear data’ and then plots the best-fit line. 
+
+## Intuition
+
+We can represent the equation $(1)$ also as something like 
+
+$$
+package = w\times cgpa + b
+$$
+
+Now, this $w$ is called weight, but why is it called weight? This is the first question which came to my mind while learning this algorithm. So from our high school days, we know that, the slope ( here  $w$ ) in such a straight line, is always equal to $\tan \theta$, where $\theta$ is the **angle of inclination,** the angle the line makes with the **positive x-axis**, measured counterclockwise, which inturn is equal to the ratio of change in y and change in x . Thus,  
+
+$$
+w = \tan\theta = \frac{\Delta y}{\Delta x} = \frac{y_2 - y_1}{x_2 - x_1} \tag{2}
+$$
+
+Now, from $(2)$, we can infer that 
+
+$$
+\Delta y = w \cdot \Delta x \tag{3}
+$$
+
+thus, from $(3)$, we can infer that on increasing the slope, a small change in $x$ triggers a larger change in $y$, as $w$ scales it up proportionately. Thus the slope is also called the weight, the weight of a certain parameter as because it acts as a multiplier that controls how much influence (or importance) an input feature has on the prediction. 
+
+Now coming to the $b$, this is also called the offset or bias, this is the default value for $y$, whenever the $x$ input becomes 0.    
+
+## How to find $w$ and $b$ — Mathematical formulation
+
+The solutions of $w$ and $b$ are mainly of two types, one is the closed form solution, also called the **OLS method or Ordinary Least Squares** **method.**  Another one is the Non-closed form solution or **Gradient Descent**, for now we will focus on the **OLS**  method and reserve the **Gradient Descent**  method for the future.
+
+Let $\hat{y_i}$ be the predicted output value for a certain data point  and $y_i$ be the actual output value for a certain input data point. Also, let $d_i$ be the residual error for a certain data point. Visually,  
+
+
+![chalkboard_no_star](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/linear-regression-simple-linear-regression-using-ols/1798701201526-chalkboard-no-star.webp)
+
+Now, let the sum of the squares of all the errors in our plot be $J$ ( Squaring each residual error and adding them in order to eliminate negative and positive errors from the best fit line) which is also called the total error ( note that, $J$ is also called the Cost function).
+
+$$
+\text{Therefore, } \quad J = d_1^2+d_2^2 + d_3^2 + .....+ d_n^2
+$$
+
+$$
+\text{or,} \quad J = \sum_{i=1}^{n} d_i^2 \tag{4}
+$$
+
+Now, from the plot we can understand that, 
+
+$$
+d_i = y_i - \hat{y_i} \tag{5}
+$$
+
+Also, 
+
+$$
+\hat{y_i} = w\times{x_i} + b \tag{6}
+$$
+
+Putting value of $d_i$ and $\hat{y_i}$ from $(5)$ and $(6)$ in $(4)$, we get,
+
+$$
+\boxed{J(w,b) = \sum_{i=1}^{n} (y_i - (w\times{x_i}) - b)^2} \tag{7}
+$$
+
+This is our master equation for finding the weight and bias.
+
+Intuitively, on plotting the curve between $J$  and $w$ or the curve between $J$  and $b$ we  typically get  a smooth, U-shaped (convex) bowl whose lowest point is the best fit $w$  or best fit $b$. This is due to the fact, in the $y$ vs $x$ plot, on increasing the slope $w$ or $y$-intercept $b$, the $d_i$ decreases at first, but then increases as we keep increasing the slope or $y$-intercept (The simulation is down below). Visually it looks something like, 
+
+
+![Screenshot_From_2026-12-31_00-59-54_(Edited)](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/linear-regression-simple-linear-regression-using-ols/1798701258404-screenshot-from-2026-12-31-00-59-54-edited.webp)
+
+Now, on  plotting both combined, or, plotting the cost function $J$ vs $w$ and $b$ we get a smooth, 3D bowl-shaped surface (an elliptic paraboloid). Visually, 
+
+
+![Screenshot_From_2026-12-31_01-11-03](https://pub-1a8ccb33c2304dfd8940cd1370a20a03.r2.dev/ml/linear-regression-simple-linear-regression-using-ols/1798701271604-screenshot-from-2026-12-31-01-11-03.webp)
+
+Now, to find the minima in both the cases we use partial derivatives, and set them equal to $0$. 
+
+Taking partial derivative of $(7)$ with respect to $b$, we get, 
+
+$$
+\begin{aligned}
+\frac{\partial J}{\partial b} &= \sum_{i=1}^{n} \left[ \frac{\partial}{\partial b} \left( y_i - wx_i - b \right)^2 \right] \\[8pt]
+\text{or,} \quad \frac{\partial J}{\partial b} &= \sum_{i=1}^{n} \left[ 2 \left( y_i - wx_i - b \right) \cdot \frac{\partial}{\partial b} \left( y_i - wx_i - b \right) \right] \\[8pt]
+\text{Setting} \quad \frac{\partial J}{\partial b} &= 0,
+\end{aligned}
+$$
+
+we get, 
+
+$$
+\begin{gathered}
+\sum_{i=1}^{n} \left[ \left( y_i - wx_i - b \right) (0 + 0 - 1) \right] = 0 \\[8pt]
+\text{or,} \quad \sum_{i=1}^{n} \left[ \left( y_i - wx_i - b \right) \right] = 0
+\end{gathered}
+$$
+
+$$
+\text{Now,} \quad \sum_{i=1}^{n} y_i - \sum_{i=1}^{n} \left[ w x_i \right] - \sum_{i=1}^{n} b = 0 \tag{8}
+$$
+
+Dividing the equation $(8)$by  total number of students $n$, 
+
+$$
+\frac{\sum_{i=1}^{n} y_i}{n} - \frac{\sum_{i=1}^{n} \left[ w x_i \right]}{n} - \frac{\sum_{i=1}^{n} b}{n} = 0  \tag{9}
+$$
+
+$$
+\begin{gathered}\text{Now,} \quad \frac{\sum_{i=1}^{n} y_i}{n} = \frac{y_1 + y_2 + y_3 + \cdots + y_n}{n} = \bar{y} \\[8pt]\text{and} \quad \frac{m \sum_{i=1}^{n} x_i}{n} = m\bar{x} \\[8pt]\text{and} \quad \frac{\sum_{i=1}^{n} b}{n} = \frac{nb}{n} = b\end{gathered}
+$$
+
+Putting these values in equation $(9)$, 
+
+$$
+\begin{gathered}
+\therefore \quad \bar{y} - m\bar{x} - b = 0 \\[8pt]
+\text{or,} \quad \boxed{b = \bar{y} - m\bar{x}}
+\end{gathered} \tag{10}
+$$
+
+Now putting value of $b$ in $(7)$, 
+
+$$
+J(w,b) = \sum_{i=1}^{n} \left[ \left( y_i - w \cdot x_i - \bar{y} + w\bar{x} \right)^2 \right] \tag{11}
+$$
+
+Now, taking partial derivative of $(10)$ with respect to $w$, 
+
+$$
+\frac{\partial J}{\partial w} = \sum_{i=1}^{n} \left[ \frac{\partial}{\partial w} \left( y_i - w x_i - \bar{y} + w\bar{x} \right)^2 \right]
+$$
+
+Now setting $\frac{\partial J}{\partial w} = 0$ in the above equation, 
+
+$$
+\begin{gathered}
+\sum_{i=1}^{n} \left[ \left( y_i - w x_i - \bar{y} + w\bar{x} \right) \left( \bar{x} - x_i \right) \right] = 0 \\[8pt]
+\text{or,} \quad \sum_{i=1}^{n} \left[ \left\{ \left( y_i - \bar{y} \right) - w \left( x_i - \bar{x} \right) \right\} \left( x_i - \bar{x} \right) \right] = 0 \\[8pt]
+\text{or,} \quad \sum_{i=1}^{n} \left[ \left( y_i - \bar{y} \right) \left( x_i - \bar{x} \right) - w \left( x_i - \bar{x} \right)^2 \right] = 0 \\[8pt]
+\text{or,} \quad \sum_{i=1}^{n} \left[ \left( y_i - \bar{y} \right) \left( x_i - \bar{x} \right) \right] - w \sum_{i=1}^{n} \left[ \left( x_i - \bar{x} \right)^2 \right] = 0 \\[8pt]
+\therefore \quad w \sum_{i=1}^{n} \left( x_i - \bar{x} \right)^2 = \sum_{i=1}^{n} \left( y_i - \bar{y} \right) \left( x_i - \bar{x} \right) \\[8pt]
+
+\end{gathered}
+$$
+
+$$
+\therefore \quad \boxed{w = \frac{\sum_{i=1}^{n} \left( y_i - \bar{y} \right) \left( x_i - \bar{x} \right)}{\sum_{i=1}^{n} \left( x_i - \bar{x} \right)^2}} \tag{12}
+$$
+
+Now that we have the formulas for both $w$ and $b$, we can easily determine the equation of the best-fit line and predict the values of our $Y$ or outputs, using our $X$ or inputs. 
+
+## Implementation from Scratch
+
+```python
+# Implementation using python loop
+
+class LinearRegression1():
+    def __init__(self):
+        self.w = None
+        self.b = None
+        
+
+    def fit(self, X_train: np.ndarray, Y_train: np.ndarray):
+        Numerator_w = 0
+        Denominator_w = 0
+        X_mean = np.mean(X_train)
+        Y_mean  = np.mean(Y_train)
+        
+        for i in range(X_train.shape[0]):
+           deltaX = X_train[i] - X_mean
+           deltaY = Y_train[i] - Y_mean
+           Numerator_w+=(deltaX*deltaY)
+           Denominator_w+= (deltaX)**2
+            
+        self.w = Numerator_w/Denominator_w
+        self.b = Y_mean - (self.w*X_mean)
+        
+        print(f"w = {self.w}")
+        print(f"b = {self.b}")
+        
+    def predict(self, X_test):
+        return X_test*self.w + self.b
+    
+```
+
+Here, we create a class and two class methods `fit` and `predict`, the `fit`  calculates the $b$ and $w$ using the equations $(10)$  and $(11)$ , while the `predict` method calculates the value of our output using the equation $(1)$, where our $X$ = `X_{test}` .
+
+We can also implement this without using python loops, by instead using Numpy vectorization, something like 
+
+```python
+# Implementation using Numpy vectorization
+
+class LinearRegression2():
+    def __init__(self):
+        self.w = None
+        self.b = None
+        
+
+    def fit(self, X_train: np.ndarray, Y_train: np.ndarray):
+        X_mean = np.mean(X_train)
+        Y_mean  = np.mean(Y_train)
+        numerator = np.sum((X_train-X_mean)*(Y_train-Y_mean))
+        denominator = np.sum((X_train-X_mean)**2)
+
+        self.w = numerator/denominator
+        self.b = Y_mean-(self.w*X_mean)
+
+        print(f"w = {self.w}")
+        print(f"b = {self.b}")
+        
+    def predict(self, X_test):
+        return X_test*self.w + self.b
+    
+```
+
+Now, we apply our class to the original `placements` dataset by creating the `train_test_split`
+
+```python
+x = df.iloc[:,0].values # seperating the column x
+y = df.iloc[:,1].values # seperating the column y
+x_train, x_test, y_train, y_test = train_test_split(x,y, test_size=0.2, random_state=2)
+
+lr1 = LinearRegression1()
+lr1.fit(x_train, y_train)
+lr1.predict(x_test[0])
+```
+
+or 
+
+```python
+lr2 = LinearRegression2()
+lr2.fit(x_train, y_train)
+lr2.predict(x_test[0])
+```
+
+Both give the following outputs 
+
+```bash
+w = 0.557951973425072
+b = -0.8961119222429144
+np.float64(3.891116009744203)
+```
+
+and in our original data, `y_test[0]` gives ``np.float64(4.1)``. So yes, we predicted near about correctly. 
+
+Now lets see the implementation using sklearn’s LinearRegression class and check if we can find any difference. 
+
+## Implementation using Sklearn
+
+```python
+import numpy as np
+import pandas as pd
+from  sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+
+x_train, x_test, y_train, y_test = train_test_split(x,y, test_size=0.2, random_state=2)
+x_train = x_train.to_frame()
+x_test = x_test.to_frame()
+
+lr = LinearRegression()
+lr.fit(x_train, y_train)
+
+lr.predict(x_test)
+```
+
+We get the following output 
+
+```bash
+array([3.89111601, 3.09324469, 2.38464568, 2.57434935, 1.6537286 ,
+       1.77647803, 2.07219258, 2.93143862, 3.76278706, 2.93701814,
+       4.09197872, 3.51170867, 2.97049525, 2.40138424, 3.18809652,
+       3.46707251, 1.94386362, 3.24389172, 2.97607477, 3.41685683,
+       2.55761079, 3.16577844, 2.85890486, 3.12114229, 3.68467378,
+       2.8700639 , 3.49497011, 3.34432308, 3.91901361, 1.96060218,
+       3.65119666, 3.2104146 , 3.74046898, 2.7863711 , 2.78079158,
+       3.27178932, 3.52844723, 2.61340599, 2.65804215, 2.71383735])
+```
+
+Here too we can see the first element is $3.8911601$, which is exactly same as the output we got  from our self implemented class. Thus we can conclude that sklearn’s LinearRegression class utilizes the **OLS** method for Linear Regression. 
+
+## Simulations & Visualizations
+
+<iframe
+  src="/embeds/gradient-descent-linear-regression.html"
+  title="Interactive Gradient Descent Simulation for Linear Regression"
+  width="100%"
+  height="1040"
+  style={{
+    border: "1px solid #d4d8df",
+    borderRadius: "12px",
+    background: "#eceef1",
+    display: "block",
+    margin: "1.5rem 0",
+  }}
+  loading="lazy"
+/>
+

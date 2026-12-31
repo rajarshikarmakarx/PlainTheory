@@ -200,6 +200,39 @@ export function renderMarkdown(markdown) {
       continue;
     }
 
+    // HTML / MDX <iframe ... /> or <iframe ...></iframe> embed support
+    if (/^\s*<iframe\b/i.test(line)) {
+      const blockLines = [line];
+      while (
+        i + 1 < lines.length &&
+        !/(?:\/>|<\/iframe>)\s*$/i.test(blockLines[blockLines.length - 1])
+      ) {
+        i++;
+        blockLines.push(lines[i]);
+      }
+      i++;
+      const block = blockLines.join("\n");
+      const srcMatch = block.match(/\bsrc=["']([^"']+)["']/i);
+      const titleMatch = block.match(/\btitle=["']([^"']*)["']/i);
+      const widthMatch = block.match(/\bwidth=["']?([0-9]+%|[0-9]+(?:px)?)["']?/i);
+      const heightMatch = block.match(/\bheight=["']?([0-9]+%|[0-9]+(?:px)?)["']?/i);
+      const loadingMatch = block.match(/\bloading=["'](lazy|eager)["']/i);
+
+      if (srcMatch) {
+        const safeSrc = sanitizeUrl(srcMatch[1]);
+        const safeTitle = escapeHtml(titleMatch ? titleMatch[1] : "Embedded simulation");
+        const safeWidth = escapeHtml(widthMatch ? widthMatch[1] : "100%");
+        const safeHeight = escapeHtml(heightMatch ? heightMatch[1] : "700");
+        const safeLoading = loadingMatch ? loadingMatch[1].toLowerCase() : "lazy";
+        out.push(
+          `<div class="md-embed"><iframe src="${safeSrc}" title="${safeTitle}" width="${safeWidth}" height="${safeHeight}" loading="${safeLoading}" style="border: 1px solid #252923; border-radius: 12px; background: #111311; display: block; width: 100%; margin: 1.5rem 0;"></iframe></div>`
+        );
+      } else {
+        out.push(`<pre><code>${escapeHtml(block)}</code></pre>`);
+      }
+      continue;
+    }
+
     // Horizontal rule
     if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
       out.push("<hr />");
@@ -292,7 +325,8 @@ export function renderMarkdown(markdown) {
       !/^\s*[-*+]\s+/.test(lines[i]) &&
       !/^\s*\d+\.\s+/.test(lines[i]) &&
       !/^\s*([-*_])(\s*\1){2,}\s*$/.test(lines[i]) &&
-      !/^\s*<MediaContainer\b/i.test(lines[i])
+      !/^\s*<MediaContainer\b/i.test(lines[i]) &&
+      !/^\s*<iframe\b/i.test(lines[i])
     ) {
       paraLines.push(lines[i]);
       i++;

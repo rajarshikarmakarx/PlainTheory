@@ -1070,7 +1070,7 @@ async function handleApi(req, res, url) {
     try {
       const { stdout } = await execFileAsync(
         "git",
-        ["status", "--short", "content", "public/media"],
+        ["status", "--short", "content", "public/media", "public/embeds", "public/_headers"],
         { cwd: ROOT_DIR }
       );
       const files = stdout
@@ -1102,6 +1102,24 @@ async function handleApi(req, res, url) {
         paths.push("public/media");
       } catch {
         // no public/media directory yet
+      }
+      try {
+        await stat(path.join(SITE_PUBLIC_DIR, "embeds"));
+        await execFileAsync("git", ["add", "--", "public/embeds"], {
+          cwd: ROOT_DIR,
+        });
+        paths.push("public/embeds");
+      } catch {
+        // no public/embeds directory yet
+      }
+      try {
+        await stat(path.join(SITE_PUBLIC_DIR, "_headers"));
+        await execFileAsync("git", ["add", "--", "public/_headers"], {
+          cwd: ROOT_DIR,
+        });
+        paths.push("public/_headers");
+      } catch {
+        // no public/_headers yet
       }
 
       const { stdout: statusOut } = await execFileAsync(
