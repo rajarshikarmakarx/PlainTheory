@@ -11,7 +11,7 @@
       src="/embeds/gradient-descent-linear-regression.html"
       title="Interactive Gradient Descent Simulation for Linear Regression"
       width="100%"
-      height="1040"
+      height="1400"
       style={{ border: "1px solid #252923", borderRadius: "12px", background: "#111311" }}
       loading="lazy"
     />
@@ -28,6 +28,7 @@
     .gd-sim-body {
       margin: 0;
       padding: 0;
+      color-scheme: dark;
       background-color: #111311;
       background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
       background-size: 14px 14px;
@@ -511,14 +512,20 @@
 
       .gd-sim-layout {
         grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .gd-sim-left,
+      .gd-sim-right {
+        gap: 10px;
       }
 
       .gd-sim-panel {
-        padding: 13px;
+        padding: 12px;
       }
 
       .gd-sim-btn {
-        min-height: 42px;
+        min-height: 40px;
         font-size: 12px;
       }
     }
@@ -533,9 +540,9 @@
           <p class="gd-sim-kicker"><span class="gd-sim-kicker-dot" aria-hidden="true"></span>Interactive Simulation</p>
           <h1 class="gd-sim-title">Linear Regression via Gradient Descent</h1>
           <p class="gd-sim-desc">
-            Fits a line <strong>ŷ = b0 + b1·x</strong> to 30 noisy points by taking batch
-            gradient descent steps (learning rate <strong>0.02</strong>, unnormalized <em>x</em>)
-            to minimize Mean Squared Error.
+            Fits a line <strong>ŷ = b0 + b1·x</strong> to 30 noisy points. Run gradient descent
+            steps (lr <strong>0.02</strong>, unnormalized <em>x</em>) or drag the sliders—each
+            update plots its MSE on the loss chart below.
           </p>
         </header>
 
@@ -702,6 +709,7 @@
         olsB: 0,
         olsW: 0,
         bestMSE: 0,
+        initRefMSE: 0,
         lossHistory: [],
         yDomain: [0, 14],
         isRunning: false,
@@ -1116,10 +1124,10 @@
 
         const hist = state.lossHistory;
         const maxIter = Math.max(0, hist.length - 1);
-        const xMax = Math.max(10, maxIter);
+        const xMax = Math.max(1, maxIter);
 
         let rawMin = state.bestMSE;
-        let rawMax = state.bestMSE;
+        let rawMax = hist.length === 1 ? Math.max(state.bestMSE, state.initRefMSE) : state.bestMSE;
         for (let i = 0; i < hist.length; i++) {
           if (hist[i] < rawMin) rawMin = hist[i];
           if (hist[i] > rawMax) rawMax = hist[i];
@@ -1315,6 +1323,20 @@
               "stroke-linecap": "round"
             })
           );
+        } else {
+          plotGroup.appendChild(
+            svgEl(
+              "text",
+              {
+                x: pad.left + plotW / 2,
+                y: pad.top + plotH / 2,
+                "text-anchor": "middle",
+                "font-size": 11.5,
+                fill: "#7c8478"
+              },
+              "Click 1/25/100 Steps or drag sliders to trace MSE"
+            )
+          );
         }
 
         // Latest MSE point & label
@@ -1379,7 +1401,9 @@
 
         state.b = INIT_B;
         state.w = INIT_W;
-        state.lossHistory = [computeMSE(state.points, state.b, state.w)];
+        const initMSE = computeMSE(state.points, state.b, state.w);
+        state.initRefMSE = initMSE;
+        state.lossHistory = [initMSE];
         renderAll();
       }
 
@@ -1427,9 +1451,8 @@
         if (state.isRunning) return;
         state.b = Number(els.sliderB0.value);
         state.w = Number(els.sliderB1.value);
-        if (state.lossHistory.length === 1) {
-          state.lossHistory[0] = computeMSE(state.points, state.b, state.w);
-        }
+        const currentMSE = computeMSE(state.points, state.b, state.w);
+        state.lossHistory.push(currentMSE);
         renderAll();
       }
 
@@ -1461,7 +1484,9 @@
       state.yDomain = computeDataYDomain(state.points);
       state.b = INIT_B;
       state.w = INIT_W;
-      state.lossHistory = [computeMSE(state.points, state.b, state.w)];
+      const initialMSE = computeMSE(state.points, state.b, state.w);
+      state.initRefMSE = initialMSE;
+      state.lossHistory = [initialMSE];
       setRunningUI(false, 0);
       renderAll();
     })();

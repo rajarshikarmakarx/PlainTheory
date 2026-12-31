@@ -222,7 +222,7 @@ export function renderMarkdown(markdown) {
         const safeSrc = sanitizeUrl(srcMatch[1]);
         const safeTitle = escapeHtml(titleMatch ? titleMatch[1] : "Embedded simulation");
         const safeWidth = escapeHtml(widthMatch ? widthMatch[1] : "100%");
-        const safeHeight = escapeHtml(heightMatch ? heightMatch[1] : "700");
+        const safeHeight = escapeHtml(heightMatch ? heightMatch[1] : "1400");
         const safeLoading = loadingMatch ? loadingMatch[1].toLowerCase() : "lazy";
         out.push(
           `<div class="md-embed"><iframe src="${safeSrc}" title="${safeTitle}" width="${safeWidth}" height="${safeHeight}" loading="${safeLoading}" style="border: 1px solid #252923; border-radius: 12px; background: #111311; display: block; width: 100%; margin: 1.5rem 0;"></iframe></div>`
